@@ -5,7 +5,11 @@ defining its looks.
 from __future__ import annotations
 from typing import Type, Any, override, Callable, TYPE_CHECKING
 
-from constants import Colors
+from constants import (
+                        Colors,
+                        MENU_BUTTON_UNFOCUSED_IMAGE,
+                        MENU_BUTTON_FOCUSED_IMAGE
+                        )
 
 if TYPE_CHECKING:
     from constants import color_rgb_t, color_rgba_t, color_t

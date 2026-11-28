@@ -66,6 +66,9 @@ from Frames.widgets.renderable_card_listviewer.states import *
 from Frames.widgets.renderable_card_listviewer.menu.menu_options import MENU_OPTIONS
 from Frames.widgets.renderable_card_listviewer.sorting_functions import SortingFunctions
 from Frames.widgets.renderable_card_listviewer.focused_text_input_frame import FocusedTextInputFrame
+from Frames.widgets.renderable_card_listviewer.palette import Palette
+from Frames.widgets.renderable_card_listviewer.menu.menu_palette import MenuPalette
+from Frames.widgets.renderable_card_listviewer.info_text import InfoTextPalette
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.group_functions\
@@ -176,6 +179,11 @@ class RenderableCardListviewer(Frame):
         has_focus: bool = True,
         parent_frame: Frame = None,
 
+        # group features
+        group_feature_state: FeatureState = None,
+        #palette
+        palette: Palette = None,
+
         # the name of the first shown group, must be the name of a group or None
         shown_group: str = None,
 
@@ -186,14 +194,9 @@ class RenderableCardListviewer(Frame):
         # the maximum of picked up cards shown while moving.
         max_moving_cards_shown: int = 10,
 
-        # group features
-        group_feature_state: FeatureState = None,
-
         # delay between inputs
         key_delay: float = 200  # ms
     ):
-
-        # variables pre init
 
         self.group_deletion_popup: Popup = None
         """
@@ -204,6 +207,7 @@ class RenderableCardListviewer(Frame):
         Confirmation for group importing.
         """
 
+        # variables pre init
         Frame.__init__(
             self,
             frame_enum=FrameEnums.RENDERABLE_CARDLIST_VIEWER_WIDGET,
@@ -302,7 +306,7 @@ class RenderableCardListviewer(Frame):
         """
         self.inner_menu_label_frame: pygame.Rect = None
         """
-        The menu frame after applying self.menu_label_inner_hmargin and self.menu_label_inner_vmargin-
+        The menu frame after applying self.palette.menu_palette.menu_label_inner_hmargin and self.palette.menu_palette.menu_label_inner_vmargin-
         """
         self.menu_label_height: int = -1
         """
@@ -404,8 +408,8 @@ class RenderableCardListviewer(Frame):
         self.inner_main_list_frame: pygame.Rect = None
         """
         The actual frame where the cards will be displayed.
-        Gets created after applying self.main_list_hmargin and
-        self.main_list_vmargin to self.main_list_frame.
+        Gets created after applying self.palette.main_list_hmargin and
+        self.palette.main_list_vmargin to self.main_list_frame.
         """
         self.cardlist_frame: pygame.Rect = None
         """
@@ -558,10 +562,6 @@ class RenderableCardListviewer(Frame):
         self.info_text_rendered: rendered_surface_position_tuples_t = None
         """
         The actual rendered info text.
-        """
-        self.info_text_surface_alpha: int = info_text_surface_alpha
-        """
-        Alpha value of the info text surface.
         """
         # fadeout time saved
         self.current_info_text_fadeout_duration: float = 0
@@ -732,26 +732,14 @@ class RenderableCardListviewer(Frame):
         """
         self.fastscroll_enabled: bool = False
         """
-        If fastscroll is enabled self.fastscroll_duration will be used instead
+        If fastscroll is enabled self.palette.fastscroll_duration will be used instead
         of self.rowscroll_duration.
         """
-        self.group_feature_state: FeatureState = group_feature_state
-        """
-        The group feature state. Defines what can and cannot be done using this widget.
-        E.g. Group creation, Group Deletion, ...
-        """
-        self.card_pressed_size_change_percentage: float = card_pressed_size_change_percentage
-        """
-        The percentage of size change of the card for its pressed animation.
-        """
-
-        # creating a general feature state if no one was given
-        if self.group_feature_state is None:
-            self.group_feature_state = FeatureState()
 
         # ==================================
         # TIME CONTROL
         # ==================================
+
         self.intro_delay: float = 100  # ms
         """
         The intro delay.
@@ -772,18 +760,6 @@ class RenderableCardListviewer(Frame):
         """
         The clock for the rowscrolling animation.
         """
-        self.rowscrolling_duration: float = rowscrolling_duration
-        """
-        Duration of the rowscrolling animation of one row.
-        """
-        self.rowscrolling_all_duration: float = rowscrolling_all_duration
-        """
-        The duration of the animation when scrolling up all rows.
-        """
-        self.fastscroll_duration: float = fastscroll_duration
-        """
-        The scrolling duration for when fastscroll is enabled.
-        """
         self.rowscroll_copy: float = None
         """
         A copy of the original self.rowscroll_duration,
@@ -802,11 +778,6 @@ class RenderableCardListviewer(Frame):
         The clock for determining if an enter press is
         a long enter press.
         """
-        self.time_until_long_enter_pressed: float = time_until_long_enter_pressed
-        """
-        If enter is pressed, after self.time_until_long_enter_pressed
-        ms of pressing enter the enter press is considered  a long enter pressed.
-        """
         self.enter_pressed_on_card_percentage: float = 0
         """
         The percentage of time passed until the enter press becomes a
@@ -815,10 +786,6 @@ class RenderableCardListviewer(Frame):
         self.card_snapback_clock: Clock = Clock()
         """
         The clock for the snapback animation.
-        """
-        self.card_snapback_duration: float = card_snapback_duration
-        """
-        The duration of the snapback duration of a card.
         """
         self.cards_dict_before_enter: tuple[int,
                                             pygame.Rect, pygame.Rect, int] = None
@@ -840,10 +807,27 @@ class RenderableCardListviewer(Frame):
         """
         List of the currently moving cards.
         """
+        self.group_feature_state: FeatureState = group_feature_state
+        """
+        The group feature state. Defines what can and cannot be done using this widget.
+        E.g. Group creation, Group Deletion, ...
+        """
+        self.palette: Palette = palette
+        """
+        The palette, containing visual and behavioural
+        information about the renderable_card_listviewer.
+        """
+
 
         # ==================================
         # FINAL ADJUSTMENTS
         # ==================================
+
+        # creating a general feature state if no one was given
+        if self.group_feature_state is None:
+            self.group_feature_state = FeatureState()
+        if self.palette is None:
+            self.palette = Palette()
 
         full_cardlist_group: cardlist_t = Cardgroup.create_group(
             cardlist=self.full_cardlist,
@@ -905,9 +889,9 @@ class RenderableCardListviewer(Frame):
                             anchor_rect=self.main_list_state_info_panel_frame,
                             make_relative_rect=self.main_list_state_info_panel_inner_frame
                         ),
-                        font=self.font,
+                        font=self.palette.font,
                         label_page=self.get_main_list_state_info_panel_page(),
-                        background_color=self.main_list_state_info_panel_background_color
+                        background_color=self.palette.main_list_state_info_panel_background_color
                     )
 
     # ==================================
@@ -943,7 +927,7 @@ class RenderableCardListviewer(Frame):
             raise RuntimeError("You need at least one group")
         if len(self.groups) - 1 > self.max_group_number:  # -1 for full_cardlist
             raise RuntimeError("Too many groups. Adjust your max_group_size")
-        if self.cards_per_line <= 0 or self.cards_per_column <= 0:
+        if self.palette.cards_per_line <= 0 or self.palette.cards_per_column <= 0:
             raise RuntimeError(
                 "cards_per_line and cards_per_column have to be greater than 0")
 
@@ -995,12 +979,12 @@ class RenderableCardListviewer(Frame):
         INFO TEXT
         """
 
-        iheight: int = int(self.height * self.info_text_vlen_p)
+        iheight: int = int(self.height * self.palette.info_text_palette.info_text_vlen_p)
 
         self.info_text_frame = pygame.Rect(0,
                                            self.height - iheight,
                                            int(self.width *
-                                               self.info_text_hlen_p),
+                                               self.palette.info_text_palette.info_text_hlen_p),
                                            iheight
                                            )
 
@@ -1018,8 +1002,8 @@ class RenderableCardListviewer(Frame):
         self.full_image_surface = pygame.Surface(
             (self.width, self.height), pygame.SRCALPHA)
         # getting border width and height
-        self.border_width = int(self.border_frame_margin * self.width)
-        self.border_height = int(self.border_frame_margin * self.height)
+        self.border_width = int(self.palette.border_frame_margin * self.width)
+        self.border_height = int(self.palette.border_frame_margin * self.height)
         # the inner area is the frame inside without the border
         self.inner_area = pygame.Rect(
             self.x + self.border_width,
@@ -1032,12 +1016,12 @@ class RenderableCardListviewer(Frame):
             anchor_rect=self.frame_dim, make_relative_rect=self.inner_area)
         # popup frame
         self.popup_frame_dim = graphics.apply_margins(
-            relative_inner_frame_dim, self.popup_hmargin, self.popup_vmargin)
+            relative_inner_frame_dim, self.palette.popup_hmargin, self.palette.popup_vmargin)
         # calculating actual border outline sizes
         self.border_outline_width = int(
-            self.border_width * self.border_frame_outline_margin)
+            self.border_width * self.palette.border_frame_outline_margin)
         self.border_outline_height = int(
-            self.border_height * self.border_frame_outline_margin)
+            self.border_height * self.palette.border_frame_outline_margin)
         # selecting
         self.used_border_outline_size = min(
             self.border_outline_width, self.border_outline_height)
@@ -1054,23 +1038,23 @@ class RenderableCardListviewer(Frame):
         ]
         # (rect, color)
         self.border_lines = [
-            (pygame.Rect(0, 0, self.width, self.border_height), self.border_frame_color),
+            (pygame.Rect(0, 0, self.width, self.border_height), self.palette.border_frame_color),
             (pygame.Rect(self.width - self.border_width, 0,
-                         self.border_width, self.height), self.border_frame_color),
+                         self.border_width, self.height), self.palette.border_frame_color),
             (pygame.Rect(0, 0, self.border_width,
-                         self.height), self.border_frame_color),
+                         self.height), self.palette.border_frame_color),
             (pygame.Rect(0, self.height - self.border_height,
-                         self.width, self.border_height), self.border_frame_color),
+                         self.width, self.border_height), self.palette.border_frame_color),
 
             # outer outline
             (pygame.Rect(
-                0, 0, self.width, self.border_outline_height), self.border_frame_outline_color),
+                0, 0, self.width, self.border_outline_height), self.palette.border_frame_outline_color),
             (pygame.Rect(self.width - self.border_outline_width, 0,
-                         self.border_outline_width, self.height), self.border_frame_outline_color),
+                         self.border_outline_width, self.height), self.palette.border_frame_outline_color),
             (pygame.Rect(0, 0, self.border_outline_width,
-                         self.height), self.border_frame_outline_color),
+                         self.height), self.palette.border_frame_outline_color),
             (pygame.Rect(0, self.height - self.border_outline_height, self.width,
-                         self.border_outline_height), self.border_frame_outline_color)
+                         self.border_outline_height), self.palette.border_frame_outline_color)
 
             # inner outline will be calculated
         ]
@@ -1126,18 +1110,18 @@ class RenderableCardListviewer(Frame):
             p1, p2 = self.inner_border_corners[i1], self.inner_border_corners[i2]
             # constructing and adding a rect to the border lines.
             self.border_lines.append(
-                (rs(p1, p2), self.border_frame_outline_color))
+                (rs(p1, p2), self.palette.border_frame_outline_color))
 
         """
         MENU LABEL AND INNER MENU LABEL
         """
         self.menu_label_height = int(
-            self.inner_area.height * self.menu_label_vmargin)
+            self.inner_area.height * self.palette.menu_palette.menu_label_vmargin)
         self.menu_label_surface = pygame.Surface(
             (self.inner_area.width, self.menu_label_height), pygame.SRCALPHA)
         self.menu_label_highlighted_surface = self.menu_label_surface.copy()
         self.menu_label_highlighted_surface.fill(
-            (*self.menu_label_highlighted_color, self.menu_label_highlighted_alpha))
+            (*self.palette.menu_palette.menu_label_highlighted_color, self.palette.menu_palette.menu_label_highlighted_alpha))
         self.menu_label_surface_pos = (self.inner_area.x, self.inner_area.y)
         # calculating menu label dimensions
         self.menu_label_frame = self.inner_area.copy()
@@ -1145,7 +1129,7 @@ class RenderableCardListviewer(Frame):
         # inner menu label is the label after applying the margins
         self.inner_menu_label_frame = self.menu_label_frame.copy()
         self.inner_menu_label_frame = graphics.apply_margins(
-            self.inner_menu_label_frame, self.menu_label_inner_hmargin, self.menu_label_inner_vmargin)
+            self.inner_menu_label_frame, self.palette.menu_palette.menu_label_inner_hmargin, self.palette.menu_palette.menu_label_inner_vmargin)
 
         """
         -----------------------------------------
@@ -1165,21 +1149,21 @@ class RenderableCardListviewer(Frame):
                 ),
 
                 [
-                    self.menu_label_menu_button_hmargin,
+                    self.palette.menu_palette.menu_label_menu_button_hmargin,
                     1.0 -
-                    (self.menu_label_menu_button_hmargin +
-                     self.menu_label_decksize_text_hmargin),
-                    self.menu_label_decksize_text_hmargin
+                    (self.palette.menu_palette.menu_label_menu_button_hmargin +
+                     self.palette.menu_palette.menu_label_decksize_text_hmargin),
+                    self.palette.menu_palette.menu_label_decksize_text_hmargin
                 ]
             )
         # now rendering the menu items
         # rendering the menu button
         self.menu_button_unfocused_image_rendered, \
             self.menu_button_unfocused_image_rendered_pos = graphics.img_load_and_position_smoothscale(
-                self.menu_button_unfocused_image, self.menu_button_frame)
+                self.palette.menu_palette.menu_button_unfocused_image, self.menu_button_frame)
         self.menu_button_focused_image_rendered, \
             self.menu_button_focused_image_rendered_pos = graphics.img_load_and_position_smoothscale(
-                self.menu_button_focused_image, self.menu_button_frame)
+                self.palette.menu_palette.menu_button_focused_image, self.menu_button_frame)
 
         """
         -----------------------------------------
@@ -1195,7 +1179,7 @@ class RenderableCardListviewer(Frame):
 
         # getting the inner main list
         self.inner_main_list_frame = graphics.apply_margins(
-            self.main_list_frame, self.main_list_hmargin, self.main_list_vmargin)
+            self.main_list_frame, self.palette.main_list_hmargin, self.palette.main_list_vmargin)
 
         """
         -----------------------------------------
@@ -1220,8 +1204,8 @@ class RenderableCardListviewer(Frame):
         Prerendering.
         """
 
-        self.surface.fill(self.main_list_color)
-        self.menu_label_surface.fill(self.menu_label_color)
+        self.surface.fill(self.palette.main_list_color)
+        self.menu_label_surface.fill(self.palette.menu_palette.menu_label_color)
         # rendering visible cards
         self.render_list_with_yscroll()
 
@@ -1232,21 +1216,21 @@ class RenderableCardListviewer(Frame):
             self.menu_label_highlighted_surface = pygame.Surface(
                 (self.menu_button_frame.width, self.menu_button_frame.height), pygame.SRCALPHA)
             self.menu_label_highlighted_surface.fill(
-                (*self.menu_label_highlighted_color, self.menu_label_highlighted_alpha))
+                (*self.palette.menu_palette.menu_label_highlighted_color, self.palette.menu_palette.menu_label_highlighted_alpha))
             self.menu_label_surface.blit(
                 self.menu_label_highlighted_surface, (self.menu_button_frame.x, self.menu_button_frame.y))
         elif self.state == MENU_DECKNAME_FOCUSED:
             self.menu_label_highlighted_surface = pygame.Surface(
                 (self.deckname_frame.width, self.deckname_frame.height), pygame.SRCALPHA)
             self.menu_label_highlighted_surface.fill(
-                (*self.menu_label_highlighted_color, self.menu_label_highlighted_alpha))
+                (*self.palette.menu_palette.menu_label_highlighted_color, self.palette.menu_palette.menu_label_highlighted_alpha))
             self.menu_label_surface.blit(
                 self.menu_label_highlighted_surface, (self.deckname_frame.x, self.deckname_frame.y))
         elif self.state == MENU_DECKSIZE_FOCUSED:
             self.menu_label_highlighted_surface = pygame.Surface(
                 (self.decksize_frame.width, self.decksize_frame.height), pygame.SRCALPHA)
             self.menu_label_highlighted_surface.fill(
-                (*self.menu_label_highlighted_color, self.menu_label_highlighted_alpha))
+                (*self.palette.menu_palette.menu_label_highlighted_color, self.palette.menu_palette.menu_label_highlighted_alpha))
             self.menu_label_surface.blit(
                 self.menu_label_highlighted_surface, (self.decksize_frame.x, self.decksize_frame.y))
         # widgets
@@ -1276,13 +1260,12 @@ class RenderableCardListviewer(Frame):
         self.surface.blit(self.menu_label_surface, self.menu_label_surface_pos)
 
         # rendering the main list state info panel
-        if self.main_list_state_info_panel_shown and self.group_feature_state.main_list_state_info_panel_shown:
+        if self.palette.main_list_state_info_panel_shown and self.group_feature_state.main_list_state_info_panel_shown:
             self.render_main_list_state_info_panel(
                 self.surface, self.main_list_state_info_panel_frame.x, self.main_list_state_info_panel_frame.y)
 
         if self.info_text_active():
-            self.info_text_surface.fill(
-                (*Colors.BLACK, self.info_text_surface_alpha))
+            self.info_text_surface.fill(Colors.BLACK)
             for surf, pos in self.info_text_rendered:
                 self.info_text_surface.blit(surf, pos)
             self.surface.blit(self.info_text_surface,
@@ -1317,10 +1300,10 @@ class RenderableCardListviewer(Frame):
         """
 
         self.deckname_rendered_and_positions = graphics.render_page_from_chars_color(
-            font=self.font,
-            page=[[(self.shown_group, self.menu_label_text_color)]],
+            font=self.palette.font,
+            page=[[(self.shown_group, self.palette.menu_palette.menu_label_text_color)]],
             frame=self.deckname_frame,
-            text_color=self.menu_label_text_color,
+            text_color=self.palette.menu_palette.menu_label_text_color,
             centered=True,
             vertical_centered=True
         )
@@ -1331,14 +1314,14 @@ class RenderableCardListviewer(Frame):
         """
 
         self.decksize_rendered_and_positions = graphics.render_page_from_chars_color(
-            font=self.font,
+            font=self.palette.font,
             page=[
-                [("Decksize:", self.menu_label_text_color)],
+                [("Decksize:", self.palette.menu_palette.menu_label_text_color)],
                 [(str(self.get_shown_group_decksize(
-                )), self.menu_label_text_color)]
+                )), self.palette.menu_palette.menu_label_text_color)]
             ],
             frame=self.decksize_frame,
-            text_color=self.menu_label_text_color,
+            text_color=self.palette.menu_palette.menu_label_text_color,
             centered=True,
             vertical_centered=True
         )
@@ -1349,9 +1332,9 @@ class RenderableCardListviewer(Frame):
         components necessary.
         """
         mlsip_width: int = int(
-            self.main_list_state_info_panel_width_p * self.main_list_frame.width)
+            self.palette.main_list_state_info_panel_width_p * self.main_list_frame.width)
         mlsip_height: int = int(
-            self.main_list_state_info_panel_height_p * self.main_list_frame.height)
+            self.palette.main_list_state_info_panel_height_p * self.main_list_frame.height)
 
         # getting the position for the info panel
 
@@ -1365,8 +1348,8 @@ class RenderableCardListviewer(Frame):
 
         self.main_list_state_info_panel_inner_frame = graphics.apply_margins(
             self.main_list_state_info_panel_frame,
-            self.main_list_state_info_panel_hmargin,
-            self.main_list_state_info_panel_vmargin
+            self.palette.main_list_state_info_panel_hmargin,
+            self.palette.main_list_state_info_panel_vmargin
         )
 
         # creating the surface
@@ -1378,9 +1361,9 @@ class RenderableCardListviewer(Frame):
                 anchor_rect=self.main_list_state_info_panel_frame,
                 make_relative_rect=self.main_list_state_info_panel_inner_frame
             ),
-            font=self.font,
+            font=self.palette.font,
             label_page=self.get_main_list_state_info_panel_page(),
-            background_color=self.main_list_state_info_panel_background_color
+            background_color=self.palette.main_list_state_info_panel_background_color
         )
 
     def render_main_list_state_info_panel(self, screen: pygame.Surface, x: int, y: int):
@@ -1393,7 +1376,7 @@ class RenderableCardListviewer(Frame):
 
         pygame.draw.rect(
             self.main_list_state_info_panel_surface,
-            self.main_list_state_info_panel_outline_color,
+            self.palette.main_list_state_info_panel_outline_color,
             pygame.Rect(0, 0, self.main_list_state_info_panel_frame.width,
                         self.main_list_state_info_panel_frame.height)
         )
@@ -1402,7 +1385,7 @@ class RenderableCardListviewer(Frame):
         self.main_list_state_info_panel.render(
             self.main_list_state_info_panel_surface)
         self.main_list_state_info_panel_surface.set_alpha(
-            self.main_list_state_info_panel_alpha)
+            self.palette.main_list_state_info_panel_alpha)
 
         screen.blit(self.main_list_state_info_panel_surface, (x, y))
 
@@ -1415,9 +1398,9 @@ class RenderableCardListviewer(Frame):
         # dictionary
         main_list_state_to_page: dict[id_t, colored_page_t] = {
 
-            MainListState.INFO_STATE: [[("Info State Active", self.info_main_list_state_color)]],
+            MainListState.INFO_STATE: [[("Info State Active", self.palette.info_main_list_state_color)]],
             MainListState.SELECTION_STATE: [
-                [("Selection State Active", self.select_main_list_state_color)]]
+                [("Selection State Active", self.palette.select_main_list_state_color)]]
 
         }
 
@@ -1439,19 +1422,19 @@ class RenderableCardListviewer(Frame):
 
         # getting the separator width
         self.main_list_hseparator_width = int(
-            self.inner_main_list_frame.width * self.main_list_separator_h_percentage)
+            self.inner_main_list_frame.width * self.palette.main_list_separator_h_percentage)
         self.main_list_vseparator_height = int(
-            self.inner_main_list_frame.height * self.main_list_separator_v_percentage)
+            self.inner_main_list_frame.height * self.palette.main_list_separator_v_percentage)
         # getting the remaining width
         self.main_list_hseparator_size = (
-            self.main_list_hseparator_width // (self.cards_per_line-1) if self.cards_per_line > 1 else 0)
+            self.main_list_hseparator_width // (self.palette.cards_per_line-1) if self.palette.cards_per_line > 1 else 0)
         self.main_list_vseparator_size = (self.main_list_vseparator_height // (
-            self.cards_per_column-1) if self.cards_per_column > 1 else 0)
+            self.palette.cards_per_column-1) if self.palette.cards_per_column > 1 else 0)
         # calculating the shown cardsizes
         self.main_list_cwidth = (self.inner_main_list_frame.width -
-                                 self.main_list_hseparator_width) // self.cards_per_line
+                                 self.main_list_hseparator_width) // self.palette.cards_per_line
         self.main_list_cheight = (self.inner_main_list_frame.height -
-                                  self.main_list_vseparator_height) // self.cards_per_column
+                                  self.main_list_vseparator_height) // self.palette.cards_per_column
 
         # setting the movement offsets
         self.rendered_moving_cards_width_offset = self.main_list_cwidth // self.max_moving_cards_shown
@@ -1507,7 +1490,7 @@ class RenderableCardListviewer(Frame):
         if self.main_list_view_state == SHOW_WITH_AMOUNT:
             self.subtext_width = self.main_list_cwidth
             self.subtext_height = int(
-                self.main_list_cheight * self.subtext_margin)
+                self.main_list_cheight * self.palette.subtext_margin)
             self.cardimage_width = self.main_list_cwidth
             self.cardimage_height = self.main_list_cheight - self.subtext_height
         else:
@@ -1521,8 +1504,8 @@ class RenderableCardListviewer(Frame):
         # animated rectangle instead of being rerendered at every size.
         base_text_rect = graphics.apply_margins(
             pygame.Rect(0, 0, self.subtext_width, self.subtext_height),
-            self.cardtext_hmargin,
-            self.cardtext_vmargin
+            self.palette.cardtext_hmargin,
+            self.palette.cardtext_vmargin
         )
         self._base_text_render_size = base_text_rect.size
 
@@ -1536,10 +1519,10 @@ class RenderableCardListviewer(Frame):
 
         cx = self.inner_main_list_frame.x + \
             (self.inner_main_list_frame.width // 2 -
-             self.main_list_cwidth // 2 if self.cards_per_line == 1 else 0)
+             self.main_list_cwidth // 2 if self.palette.cards_per_line == 1 else 0)
         cy = self.inner_main_list_frame.y + \
             (self.inner_main_list_frame.height // 2 -
-             self.main_list_cheight // 2 if self.cards_per_column == 1 else 0)
+             self.main_list_cheight // 2 if self.palette.cards_per_column == 1 else 0)
 
         main_list_cards_index = 0
         count = 0
@@ -1566,7 +1549,7 @@ class RenderableCardListviewer(Frame):
                     cx, cy + self.cardimage_height, self.subtext_width, self.subtext_height)
                 # applying the margins
                 text_rect = graphics.apply_margins(
-                    text_rect, self.cardtext_hmargin, self.cardtext_vmargin)
+                    text_rect, self.palette.cardtext_hmargin, self.palette.cardtext_vmargin)
 
                 if cy not in self.main_list_cards_rects:
                     self.main_list_cards_rects[cy] = []
@@ -1581,11 +1564,11 @@ class RenderableCardListviewer(Frame):
 
                 cx += self.main_list_cwidth + self.main_list_hseparator_size
 
-                if not (card_id_index) % self.cards_per_line:
+                if not (card_id_index) % self.palette.cards_per_line:
 
                     cx = self.inner_main_list_frame.x + \
                         (self.inner_main_list_frame.width // 2 -
-                         self.main_list_cwidth // 2 if self.cards_per_line == 1 else 0)
+                         self.main_list_cwidth // 2 if self.palette.cards_per_line == 1 else 0)
                     cy += self.main_list_cheight + self.main_list_vseparator_size
 
             elif self.main_list_view_state == SHOW_EACH_CARD:
@@ -1609,11 +1592,11 @@ class RenderableCardListviewer(Frame):
 
                     cx += self.main_list_cwidth + self.main_list_hseparator_size
 
-                    if not (card_id_index) % self.cards_per_line:
+                    if not (card_id_index) % self.palette.cards_per_line:
 
                         cx = self.inner_main_list_frame.x + \
                             (self.inner_main_list_frame.width // 2 -
-                             self.main_list_cwidth // 2 if self.cards_per_line == 1 else 0)
+                             self.main_list_cwidth // 2 if self.palette.cards_per_line == 1 else 0)
                         cy += self.main_list_cheight + self.main_list_vseparator_size
 
                 main_list_cards_index += 1
@@ -1830,16 +1813,16 @@ class RenderableCardListviewer(Frame):
             img.get_height()
         )
         shadow_rect = rendered_img_rect.copy()
-        shadow_rect.x += int(self.cardshadow_hoffset_p * shadow_rect.width)
-        shadow_rect.y += int(self.cardshadow_voffset_p * shadow_rect.height)
+        shadow_rect.x += int(self.palette.cardshadow_hoffset_p * shadow_rect.width)
+        shadow_rect.y += int(self.palette.cardshadow_voffset_p * shadow_rect.height)
 
         shadow_color = (
-            (*Colors.BLACK, self.cardshadow_alpha)
+            (*Colors.BLACK, self.palette.cardshadow_alpha)
             if (
                 id_index != self.selected_card_index
                 or self.state != MAIN_LIST_FOCUSED
             )
-            else (*RenderableCardListviewer.main_list_state_to_background_color_mapping[self.main_list_state], self.selected_cardshadow_alpha)
+            else (*RenderableCardListviewer.main_list_state_to_background_color_mapping[self.main_list_state], self.palette.selected_cardshadow_alpha)
         )
 
         # Shadow surfaces are identical for cards with equal size and
@@ -1868,10 +1851,10 @@ class RenderableCardListviewer(Frame):
 
                 if id_index != self.selected_card_index:
                     select_color = (
-                        *self.card_selected_in_selection_state_color, self.cardshadow_alpha)
+                        *self.palette.card_selected_in_selection_state_color, self.palette.cardshadow_alpha)
                 else:
 
-                    r1, g1, b1 = self.card_selected_in_selection_state_color
+                    r1, g1, b1 = self.palette.card_selected_in_selection_state_color
                     r2, g2, b2 = RenderableCardListviewer.main_list_state_to_background_color_mapping[
                         self.main_list_state]
 
@@ -1879,7 +1862,7 @@ class RenderableCardListviewer(Frame):
                         (r1 + r2) // 2,
                         (g1 + g2) // 2,
                         (b1 + b2) // 2,
-                        self.cardshadow_alpha
+                        self.palette.cardshadow_alpha
                     )
 
                 selection_rect = graphics.apply_margins(
@@ -1910,10 +1893,10 @@ class RenderableCardListviewer(Frame):
 
             if trend is None:
                 trend = graphics.render_page_from_chars(
-                    self.font,
+                    self.palette.font,
                     [card_subtext],
                     pygame.Rect(0, 0, base_text_width, base_text_height),
-                    self.card_text_description_color,
+                    self.palette.card_text_description_color,
                     centered=True,
                     vertical_centered=True
                 )
@@ -2078,7 +2061,7 @@ class RenderableCardListviewer(Frame):
         """
         # text needs to be a colored page
         self.info_text_rendered = graphics.render_page_from_chars_color(
-            self.font,
+            self.palette.font,
             text_page,
             pygame.Rect(0, 0, self.info_text_frame.width,
                         self.info_text_frame.height),
@@ -2172,7 +2155,7 @@ class RenderableCardListviewer(Frame):
 
         if self.group_feature_state.main_list_state_info_panel_shown:
 
-            if self.main_list_state_info_panel_shown:
+            if self.palette.main_list_state_info_panel_shown:
 
                 main_list_state_dict[MENU_OPTIONS.HIDE_MAIN_LIST_STATE_KEY] = None
 
@@ -2282,12 +2265,12 @@ class RenderableCardListviewer(Frame):
 
                     # main list state
                     if selection == MENU_OPTIONS.SHOW_MAIN_LIST_STATE_KEY:
-                        self.main_list_state_info_panel_shown = True
+                        self.palette.main_list_state_info_panel_shown = True
                         self.state = MAIN_LIST_FOCUSED
                         self.create_dropdown_menu()
                         self.raise_prerender_flag()
                     elif selection == MENU_OPTIONS.HIDE_MAIN_LIST_STATE_KEY:
-                        self.main_list_state_info_panel_shown = False
+                        self.palette.main_list_state_info_panel_shown = False
                         self.state = MAIN_LIST_FOCUSED
                         self.create_dropdown_menu()
                         self.raise_prerender_flag()
@@ -2322,8 +2305,8 @@ class RenderableCardListviewer(Frame):
         self.dropdown_menu_frame = pygame.Rect(
             self.inner_area.x,
             self.inner_area.y + self.menu_label_height,
-            int(self.dropdown_menu_hlen_p * self.inner_area.width),
-            int(self.dropdown_menu_vlen_p * self.inner_area.height)
+            int(self.palette.menu_palette.dropdown_menu_hlen_p * self.inner_area.width),
+            int(self.palette.menu_palette.dropdown_menu_vlen_p * self.inner_area.height)
         )
 
         self.dropdown_menu = ScrollableDropdownMenu(
@@ -2452,7 +2435,7 @@ class RenderableCardListviewer(Frame):
                         self.initialize_card_snapback_animation()
                     else:
                         self.state = self.prev_state
-                        if self.enter_clock.elapsed() >= self.time_until_long_enter_pressed:
+                        if self.enter_clock.elapsed() >= self.palette.time_until_long_enter_pressed:
                             self.long_enter_pressed()
                         else:
                             self.enter_pressed()
@@ -2691,7 +2674,7 @@ class RenderableCardListviewer(Frame):
             self.selected_card_index = 0
         elif self.state == MAIN_LIST_FOCUSED:
             # if we're at the leftmost state, leave the main list focus
-            if (self.selected_card_index % self.cards_per_line) == 0:
+            if (self.selected_card_index % self.palette.cards_per_line) == 0:
                 self.state = NOTHING_FOCUSED
                 self.selected_card_index = -1
             else:
@@ -2712,7 +2695,7 @@ class RenderableCardListviewer(Frame):
             self.selected_card_index = 0
         elif self.state == MAIN_LIST_FOCUSED:
             # if we're at the rightmost state, leave the main list focus
-            if ((self.selected_card_index + 1) % self.cards_per_line) == 0:
+            if ((self.selected_card_index + 1) % self.palette.cards_per_line) == 0:
                 self.state = NOTHING_FOCUSED
             else:
                 if self.selected_card_index < self.n_cards_shown -1:
@@ -2747,23 +2730,23 @@ class RenderableCardListviewer(Frame):
             if self.key_pressed(pygame.K_LSHIFT):
                 if not self.fastscroll_enabled:
                     self.fastscroll_enabled = True
-                    self.rowscroll_copy = self.rowscrolling_duration
-                    self.rowscrolling_duration = self.fastscroll_duration
+                    self.rowscroll_copy = self.palette.rowscrolling_duration
+                    self.palette.rowscrolling_duration = self.palette.fastscroll_duration
 
             elif self.fastscroll_enabled:
                 self.fastscroll_enabled = False
-                self.rowscrolling_duration = self.rowscroll_copy
+                self.palette.rowscrolling_duration = self.rowscroll_copy
             # check for going off, and if the index is in rendered rows
-            if self.selected_card_index < self.cards_per_line:
+            if self.selected_card_index < self.palette.cards_per_line:
                 if not self.card_moving_active:
                     self.state = MENU_BUTTON_FOCUSED
-            elif (self.selected_card_index - self.cards_per_line) not in [x[1] for x in self.rendered_rows]:
+            elif (self.selected_card_index - self.palette.cards_per_line) not in [x[1] for x in self.rendered_rows]:
                 self.state = MOVING_ONE_ROW_UP
                 self.initialize_move_one_row_up()
             else:
-                self.selected_card_index -= self.cards_per_line
+                self.selected_card_index -= self.palette.cards_per_line
                 # printing the row info
-                current_row: int = self.selected_card_index // self.cards_per_line
+                current_row: int = self.selected_card_index // self.palette.cards_per_line
                 max_rows: int = len(self.main_list_cards_rects)
 
                 self.print_info_text(
@@ -2798,25 +2781,25 @@ class RenderableCardListviewer(Frame):
             if self.key_pressed(pygame.K_LSHIFT):
                 if not self.fastscroll_enabled:
                     self.fastscroll_enabled = True
-                    self.rowscroll_copy = self.rowscrolling_duration
-                    self.rowscrolling_duration = self.fastscroll_duration
+                    self.rowscroll_copy = self.palette.rowscrolling_duration
+                    self.palette.rowscrolling_duration = self.palette.fastscroll_duration
             elif self.fastscroll_enabled:
                 self.fastscroll_enabled = False
-                self.rowscrolling_duration = self.rowscroll_copy
+                self.palette.rowscrolling_duration = self.rowscroll_copy
 
-            if self.selected_card_index >= (self.n_cards_shown - self.cards_per_line):
-                self.selected_card_index += self.cards_per_line
+            if self.selected_card_index >= (self.n_cards_shown - self.palette.cards_per_line):
+                self.selected_card_index += self.palette.cards_per_line
                 self.selected_card_index %= (self.n_cards_shown)
-                self.selected_card_index -= (self.cards_per_line -
-                                             self.n_cards_shown % self.cards_per_line)
-                if self.selected_card_index < self.cards_per_line:
+                self.selected_card_index -= (self.palette.cards_per_line -
+                                             self.n_cards_shown % self.palette.cards_per_line)
+                if self.selected_card_index < self.palette.cards_per_line:
                     self.state = MOVING_ALL_ROWS_UP
                     self.initialize_move_all_rows_up()
-            elif len(self.rendered_rows) < (self.cards_per_line * self.cards_per_column):
-                self.selected_card_index += self.cards_per_line
+            elif len(self.rendered_rows) < (self.palette.cards_per_line * self.palette.cards_per_column):
+                self.selected_card_index += self.palette.cards_per_line
                 self.selected_card_index %= self.n_cards_shown
                 # printing the row info
-                current_row: int = self.selected_card_index // self.cards_per_line
+                current_row: int = self.selected_card_index // self.palette.cards_per_line
                 max_rows: int = len(self.main_list_cards_rects)
 
                 self.print_info_text(
@@ -2825,14 +2808,14 @@ class RenderableCardListviewer(Frame):
                     text_color=Colors.YELLOW,
                     fade_duration=RenderableCardListviewer.CURRENT_ROW_SHOWN_FADING_DURATION
                 )
-            elif (self.selected_card_index + self.cards_per_line) not in [x[1] for x in self.rendered_rows]:
+            elif (self.selected_card_index + self.palette.cards_per_line) not in [x[1] for x in self.rendered_rows]:
 
                 self.state = MOVING_ONE_ROW_DOWN
                 self.initialize_move_one_row_down()
             else:
-                self.selected_card_index += self.cards_per_line
+                self.selected_card_index += self.palette.cards_per_line
                 # printing the row info
-                current_row: int = self.selected_card_index // self.cards_per_line
+                current_row: int = self.selected_card_index // self.palette.cards_per_line
                 max_rows: int = len(self.main_list_cards_rects)
 
                 self.print_info_text(
@@ -2933,7 +2916,7 @@ class RenderableCardListviewer(Frame):
     def move_one_row_up(self):
 
         # getting the percentage moved
-        percentage = self.rowscrolling_clock.elapsed() / self.rowscrolling_duration
+        percentage = self.rowscrolling_clock.elapsed() / self.palette.rowscrolling_duration
 
         scroll_amount = self.main_list_cheight + self.main_list_vseparator_size
 
@@ -2950,10 +2933,10 @@ class RenderableCardListviewer(Frame):
             self.main_list_cheight + self.main_list_vseparator_size
         self.main_list_yscroll_copy = 0
 
-        self.selected_card_index -= self.cards_per_line
+        self.selected_card_index -= self.palette.cards_per_line
 
         # printing the row info
-        current_row: int = self.selected_card_index // self.cards_per_line
+        current_row: int = self.selected_card_index // self.palette.cards_per_line
         max_rows: int = len(self.main_list_cards_rects)
 
         self.print_info_text(
@@ -2977,7 +2960,7 @@ class RenderableCardListviewer(Frame):
     def move_one_row_down(self):
 
         # getting the percentage moved
-        percentage = self.rowscrolling_clock.elapsed() / self.rowscrolling_duration
+        percentage = self.rowscrolling_clock.elapsed() / self.palette.rowscrolling_duration
 
         scroll_amount = self.main_list_cheight + self.main_list_vseparator_size
 
@@ -2994,10 +2977,10 @@ class RenderableCardListviewer(Frame):
             self.main_list_cheight - self.main_list_vseparator_size
         self.main_list_yscroll_copy = 0
 
-        self.selected_card_index += self.cards_per_line
+        self.selected_card_index += self.palette.cards_per_line
 
         # printing the row info
-        current_row: int = self.selected_card_index // self.cards_per_line
+        current_row: int = self.selected_card_index // self.palette.cards_per_line
         max_rows: int = len(self.main_list_cards_rects)
 
         self.print_info_text(
@@ -3020,7 +3003,7 @@ class RenderableCardListviewer(Frame):
     def move_all_rows_up(self):
 
         # getting the percentage moved
-        percentage = self.rowscrolling_clock.elapsed() / self.rowscrolling_all_duration
+        percentage = self.rowscrolling_clock.elapsed() / self.palette.rowscrolling_all_duration
 
         if percentage >= 1.0:
             self.finalize_move_all_rows_up()
@@ -3035,7 +3018,7 @@ class RenderableCardListviewer(Frame):
         self.main_list_yscroll_copy = 0
 
         # printing the row info
-        current_row: int = self.selected_card_index // self.cards_per_line
+        current_row: int = self.selected_card_index // self.palette.cards_per_line
         max_rows: int = len(self.main_list_cards_rects)
 
         self.print_info_text(
@@ -3055,7 +3038,7 @@ class RenderableCardListviewer(Frame):
     def deckname_selected_animation(self):
 
         percentage = self.deckname_selected_animation_clock.elapsed(
-        ) / self.deckname_selected_animation_duration
+        ) / self.palette.menu_palette.deckname_selected_animation_duration
 
         deckname_animation_frame = None
 
@@ -3076,10 +3059,10 @@ class RenderableCardListviewer(Frame):
                 self.deckname_frame, 0.5 * (1.0 - rp), 0.5 * (1.0 - rp))
 
         self.deckname_rendered_and_positions = graphics.render_page_from_chars_color(
-            font=self.font,
-            page=[[(self.shown_group, self.menu_label_text_color)]],
+            font=self.palette.font,
+            page=[[(self.shown_group, self.palette.menu_palette.menu_label_text_color)]],
             frame=deckname_animation_frame,
-            text_color=self.menu_label_text_color,
+            text_color=self.palette.menu_palette.menu_label_text_color,
             centered=True,
             vertical_centered=True
         )
@@ -3099,7 +3082,7 @@ class RenderableCardListviewer(Frame):
     def menu_button_selected_animation(self):
 
         percentage = self.menu_button_selected_animation_clock.elapsed(
-        ) / self.menu_button_selected_animation_duration
+        ) / self.palette.menu_palette.menu_button_selected_animation_duration
 
         menu_button_animation_frame = None
 
@@ -3121,7 +3104,7 @@ class RenderableCardListviewer(Frame):
 
         self.menu_button_frame = menu_button_animation_frame
         self.menu_button_focused_image_rendered, self.menu_button_focused_image_rendered_pos = graphics.img_load_and_position_smoothscale(
-            self.menu_button_focused_image, self.menu_button_frame)
+            self.palette.menu_palette.menu_button_focused_image, self.menu_button_frame)
 
     def finalize_menu_button_selected_animation(self):
 
@@ -3137,7 +3120,7 @@ class RenderableCardListviewer(Frame):
             return
 
         self.full_image_surface.fill(
-            (*self.full_image_background_color, self.full_image_background_alpha))
+            (*self.palette.full_image_background_color, self.palette.full_image_background_alpha))
         # rendering the image
         main_list_card_idx = self.main_list_cards_dict[self.selected_card_index][0]
         cinfo = self.main_list_cards[main_list_card_idx][0].info()
@@ -3215,7 +3198,7 @@ class RenderableCardListviewer(Frame):
 
     def card_pressed_animation(self):
 
-        percentage = self.enter_clock.elapsed() / self.time_until_long_enter_pressed
+        percentage = self.enter_clock.elapsed() / self.palette.time_until_long_enter_pressed
         percentage = min(percentage, 1.0)
 
         self.enter_pressed_on_card_percentage = percentage
@@ -3225,7 +3208,7 @@ class RenderableCardListviewer(Frame):
         card_id_index, main_list_cards_index, _1, _2 = self.cards_rects_before_enter[
             self.cards_rects_before_enter_index]
 
-        size_margin = self.card_pressed_size_change_percentage * percentage
+        size_margin = self.palette.card_pressed_size_change_percentage * percentage
         img_rect = graphics.apply_margins(img_rect, size_margin, size_margin)
         txt_rect = graphics.apply_margins(txt_rect, size_margin, size_margin)
 
@@ -3239,7 +3222,7 @@ class RenderableCardListviewer(Frame):
 
     def card_snapback_animation(self):
 
-        percentage = self.card_snapback_clock.elapsed() / self.card_snapback_duration
+        percentage = self.card_snapback_clock.elapsed() / self.palette.card_snapback_duration
 
         if percentage >= 1.0:
             self.finalize_card_snapback_animation()
@@ -3250,7 +3233,7 @@ class RenderableCardListviewer(Frame):
                 self.cards_rects_before_enter_index]
 
             size_margin = (self.enter_pressed_on_card_percentage *
-                           self.card_pressed_size_change_percentage) * (1.0 - percentage)
+                           self.palette.card_pressed_size_change_percentage) * (1.0 - percentage)
             img_rect = graphics.apply_margins(
                 img_rect, size_margin, size_margin)
             txt_rect = graphics.apply_margins(
@@ -3563,7 +3546,7 @@ class RenderableCardListviewer(Frame):
                 shown_side=CardinfoFrame.RIGHT_SIDE,
                 start_position=(self.width // 2, 0),
                 end_position=(0, 0),
-                slide_duration=self.cardinfo_frame_sliding_duration
+                slide_duration=self.palette.cardinfo_frame_sliding_duration
             )
 
         elif issubclass(cinfo_frame_class, CardinfoFrame):
@@ -3578,7 +3561,7 @@ class RenderableCardListviewer(Frame):
                 shown_side=CardinfoFrame.RIGHT_SIDE,
                 start_position=(self.width // 2, 0),
                 end_position=(0, 0),
-                slide_duration=self.cardinfo_frame_sliding_duration
+                slide_duration=self.palette.cardinfo_frame_sliding_duration
             )
 
         # sliding in, and setting state
@@ -3749,7 +3732,7 @@ class RenderableCardListviewer(Frame):
             parent_frame=self,
             focus_group=self.focus_group,
             has_focus=True,
-            font=self.font,
+            font=self.palette.font,
             text=[
                 [("Do you really want", Colors.WHITE)],
                 [("to import group",
@@ -3842,7 +3825,7 @@ class RenderableCardListviewer(Frame):
             parent_frame=self,
             focus_group=self.focus_group,
             has_focus=True,
-            font=self.font,
+            font=self.palette.font,
             text=[
                 [("Do you really want", Colors.WHITE)],
                 [("to delete group",

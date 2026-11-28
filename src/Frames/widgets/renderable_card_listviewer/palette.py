@@ -4,7 +4,10 @@ This file provides a palette, meaning all visual information for the RenderableC
 from __future__ import annotations
 from typing import Type, Any, Callable, override, TYPE_CHECKING
 
-from constants import Colors, Fonts
+from constants import (
+                        Colors,
+                        Fonts
+                        )
 
 from Frames.widgets.renderable_card_listviewer.menu.menu_palette import MenuPalette
 from Frames.widgets.renderable_card_listviewer.info_text import InfoTextPalette
@@ -185,6 +188,10 @@ class Palette:
         """
         Background color of the main list.
         """
+        self.card_pressed_size_change_percentage: float = card_pressed_size_change_percentage
+        """
+        The percentage of size change of the card for its pressed animation.
+        """
 
         # ==================================
         # BORDER
@@ -323,3 +330,43 @@ class Palette:
         """
         Sliding duration of the cardinfo frame.
         """
+        self.rowscrolling_duration: float = rowscrolling_duration
+        """
+        Duration of the rowscrolling animation of one row.
+        """
+        self.rowscrolling_all_duration: float = rowscrolling_all_duration
+        """
+        The duration of the animation when scrolling up all rows.
+        """
+        self.fastscroll_duration: float = fastscroll_duration
+        """
+        The scrolling duration for when fastscroll is enabled.
+        """
+        self.time_until_long_enter_pressed: float = time_until_long_enter_pressed
+        """
+        If enter is pressed, after self.time_until_long_enter_pressed
+        ms of pressing enter the enter press is considered  a long enter pressed.
+        """
+        self.card_snapback_duration: float = card_snapback_duration
+        """
+        The duration of the snapback duration of a card.
+        """
+
+        # ==================================
+        # PALETTES
+        # ==================================
+
+        self.menu_palette: MenuPalette = menu_palette
+        """
+        The menu palette.
+        """
+        self.info_text_palette: InfoTextPalette = info_text_palette
+        """
+        The info text palette.
+        """
+
+        #default if necessary
+        if self.menu_palette is None:
+            self.menu_palette = MenuPalette()
+        if self.info_text_palette is None:
+            self.info_text_palette = InfoTextPalette()
