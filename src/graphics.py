@@ -904,5 +904,5 @@ def apply_margins(rect: pygame.Rect, h_margin_percentage: float=0.0, v_margin_pe
                                 int(rect.height * (1.0 - v_margin_percentage))
                                 )
     margin_rect = get_center_with_rect_as_rect(outer_rect=rect, inner_rect=margin_rect)
-    
+
     return margin_rect

@@ -18,10 +18,13 @@ class FeatureState:
         self.group_creation_enabled: bool = True
         self.group_deletion_enabled: bool = True
         self.group_importing_enabled: bool = True
+
+        #if card moving is enabled
+        self.card_moving_enabled: bool = True
+
         # if the info panel for the main list is shown,
         self.main_list_state_info_panel_shown: bool = True
-        # that depicts what actions can be carried out in the main list.
-        # main list states
 
-        # info state is always enabled
+        # info state is always enabled, but if selection is possible
+        #this should be true
         self.selection_main_list_state_enabled: bool = True

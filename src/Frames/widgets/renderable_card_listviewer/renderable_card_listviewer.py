@@ -708,7 +708,7 @@ class RenderableCardListviewer(Frame):
         """
         Sorted row y-positions, allowing visible rows to be located with bisect.
         """
-        self.rendered_rows: list[tuple[int, int,
+        self.rendered_card_previews: list[tuple[int, int,
                                        int, pygame.Rect, pygame.Rect]] = []
         """
         Saving the rendered rows for later access.
@@ -1621,7 +1621,7 @@ class RenderableCardListviewer(Frame):
         Renders only visible card rows and reuses cached image, text, and
         shadow surfaces wherever possible.
         """
-        self.rendered_rows = []
+        self.rendered_card_previews = []
 
         row_positions = self.main_list_row_positions
         if not row_positions:
@@ -1725,7 +1725,7 @@ class RenderableCardListviewer(Frame):
         selected_image_width: int = int(0.7 * base_image_width)
         selected_image_height: int = int(0.7 * base_image_height)
 
-        self.rendered_rows.append(
+        self.rendered_card_previews.append(
             (cy, id_index, main_list_cards_idx, img_rect, text_rect))
         cinfo = self.main_list_cards[main_list_cards_idx][0].info()
 
@@ -1738,7 +1738,7 @@ class RenderableCardListviewer(Frame):
 
         base_full_rect: pygame.Rect = pygame.Rect(0, 0,
                                                   img_rect.width,
-                                                  img_rect.height+text_rect.height
+                                                  img_rect.height
                                                   )
 
         positioned_base_full_rect: pygame.Rect = base_full_rect.copy()
@@ -1771,8 +1771,6 @@ class RenderableCardListviewer(Frame):
                 cinfo.card_image_path,
                 img_size_rect
             )
-            pos = graphics.get_center_with_rect(
-                outer_rect=base_full_rect, inner_rect=pygame.Rect(0, 0, img_surf.get_width(), img_surf.get_height()))
             # correcting the position
             cached_image = (img_surf, pos)
             self.card_render_cache[image_key] = cached_image
@@ -1795,16 +1793,11 @@ class RenderableCardListviewer(Frame):
         ):
             # Scale the selected card slightly. Use integer dimensions
             # because pygame.transform.scale expects integer sizes.
-            img_x_inc = max(1, int(round(img.get_width() * 0.1)))
-            img_y_inc = max(1, int(round(img.get_height() * 0.1)))
-            img = pygame.transform.scale(
-                img,
-                (img.get_width() + img_x_inc, img.get_height() + img_y_inc)
-            )
             img_render_pos = (
-                img_render_pos[0] - img_x_inc // 2,
-                img_render_pos[1] - img_y_inc // 2
-            )
+                                img_render_pos[0] - int(self.palette.selected_card_size_increase_percentage * img.get_width()),
+                                img_render_pos[1] - int(self.palette.selected_card_size_increase_percentage * img.get_height())
+                                )
+            img = graphics.scale_surface(img=img, scale=(1.0+self.palette.selected_card_size_increase_percentage), scale_function=pygame.transform.smoothscale)
 
         rendered_img_rect: pygame.Rect = pygame.Rect(
             img_render_pos[0],
@@ -1885,9 +1878,10 @@ class RenderableCardListviewer(Frame):
             text_rect=text_rect
         )
 
+
         if card_subtext is not None:
 
-            base_text_width, base_text_height = self._base_text_render_size
+            base_text_width, base_text_height = text_rect.width, text_rect.height
             text_key = (card_subtext, base_text_width, base_text_height)
             trend = self.text_render_cache.get(text_key)
 
@@ -1900,42 +1894,24 @@ class RenderableCardListviewer(Frame):
                     centered=True,
                     vertical_centered=True
                 )
-                self.text_render_cache[text_key] = trend
+                #if we are in a enter pressed state do not cache
+                if not (self.state == ENTER_PRESSED and self.selected_card_index == id_index):
+                    self.text_render_cache[text_key] = trend
 
             # The text rectangle also changes during the pressed-card
             # animation. Scale the cached text layout instead of
             # rendering the same string again at every animation step.
-            if base_text_width > 0 and base_text_height > 0:
-                text_scale_x = text_rect.width / base_text_width
-                text_scale_y = text_rect.height / base_text_height
-            else:
-                text_scale_x = 1.0
-                text_scale_y = 1.0
 
             for surf, pos in trend:
-                if text_scale_x != 1.0 or text_scale_y != 1.0:
-                    scaled_text_size = (
-                        max(1, int(round(surf.get_width() * text_scale_x))),
-                        max(1, int(round(surf.get_height() * text_scale_y)))
-                    )
-                    rendered_text = pygame.transform.scale(
-                        surf, scaled_text_size)
-                    rendered_text_pos = (
-                        int(round(pos[0] * text_scale_x)),
-                        int(round(pos[1] * text_scale_y))
-                    )
-                else:
-                    rendered_text = surf
-                    rendered_text_pos = pos
 
                 self.surface.blit(
-                    rendered_text,
-                    (
-                        rendered_text_pos[0] + text_rect.x,
-                        rendered_text_pos[1] +
-                        text_rect.y + self.main_list_yscroll
+                    surf,
+                        (
+                        pos[0] + text_rect.x,
+                        pos[1] + text_rect.y + self.main_list_yscroll
+                        )
                     )
-                )
+
 
     def render_full_image(self, cinfo: Renderable_CardInfo) -> None:
         """
@@ -2100,31 +2076,35 @@ class RenderableCardListviewer(Frame):
             ScrollableDropdownMenu.N_OPTIONS_SHOWN_KEY: MENU_OPTIONS.SHOWN_AMOUNT
         }
 
-        groups_dict = {(G,): None for G in self.groups.keys()
-                       if G != ScrollableDropdownMenu.N_OPTIONS_SHOWN_KEY}
+        groups_dict = {
+                        (G,): None for G in self.groups.keys()
+                        if G != ScrollableDropdownMenu.N_OPTIONS_SHOWN_KEY
+                        }
         # dropdown dict with all current groups shown
 
-        if self.group_feature_state.group_selection_enabled:
+        if len(groups_dict) > 0:
 
-            selection_groups_dict = groups_dict.copy()
-            selection_groups_dict[ScrollableDropdownMenu.N_OPTIONS_SHOWN_KEY] = MENU_OPTIONS.SELECT_GROUP_OPTIONS_SHOWN_AMOUNT
-            mdict[MENU_OPTIONS.SELECT_GROUP_OPTION_KEY] = selection_groups_dict
+            if self.group_feature_state.group_selection_enabled:
+
+                selection_groups_dict = groups_dict.copy()
+                selection_groups_dict[ScrollableDropdownMenu.N_OPTIONS_SHOWN_KEY] = MENU_OPTIONS.SELECT_GROUP_OPTIONS_SHOWN_AMOUNT
+                mdict[MENU_OPTIONS.SELECT_GROUP_OPTION_KEY] = selection_groups_dict
+
+            if self.group_feature_state.group_deletion_enabled:
+
+                deletion_group_dict = groups_dict.copy()
+                deletion_group_dict[ScrollableDropdownMenu.N_OPTIONS_SHOWN_KEY] = MENU_OPTIONS.DELETE_GROUP_OPTIONS_SHOWN_AMOUNT
+                mdict[MENU_OPTIONS.DELETE_GROUP_OPTION_KEY] = deletion_group_dict
+
+            if self.group_feature_state.group_importing_enabled:
+
+                importing_group_dict = groups_dict.copy()
+                importing_group_dict[ScrollableDropdownMenu.N_OPTIONS_SHOWN_KEY] = MENU_OPTIONS.IMPORT_GROUP_OPTIONS_SHOWN_AMOUNT
+                mdict[MENU_OPTIONS.IMPORT_GROUP_OPTION_KEY] = importing_group_dict
 
         if self.group_feature_state.group_creation_enabled:
 
             mdict[MENU_OPTIONS.CREATE_GROUP_OPTION_KEY] = None
-
-        if self.group_feature_state.group_deletion_enabled:
-
-            deletion_group_dict = groups_dict.copy()
-            deletion_group_dict[ScrollableDropdownMenu.N_OPTIONS_SHOWN_KEY] = MENU_OPTIONS.DELETE_GROUP_OPTIONS_SHOWN_AMOUNT
-            mdict[MENU_OPTIONS.DELETE_GROUP_OPTION_KEY] = deletion_group_dict
-
-        if self.group_feature_state.group_importing_enabled:
-
-            importing_group_dict = groups_dict.copy()
-            importing_group_dict[ScrollableDropdownMenu.N_OPTIONS_SHOWN_KEY] = MENU_OPTIONS.IMPORT_GROUP_OPTIONS_SHOWN_AMOUNT
-            mdict[MENU_OPTIONS.IMPORT_GROUP_OPTION_KEY] = importing_group_dict
 
         # sorting types
         sorting_options_dict = {
@@ -2144,11 +2124,18 @@ class RenderableCardListviewer(Frame):
         # display types
         display_options_dict = {
             MENU_OPTIONS.SHOW_EACH_CARD_DISPLAY_TYPE: None,
-            MENU_OPTIONS.SHOW_WITH_AMOUNT_DISPLAY_TYPE: None,
-            ScrollableDropdownMenu.N_OPTIONS_SHOWN_KEY: MENU_OPTIONS.DISPLAY_OPTIONS_SHOWN_AMOUNT
+            MENU_OPTIONS.SHOW_WITH_AMOUNT_DISPLAY_TYPE: None
         }
 
-        mdict[MENU_OPTIONS.DISPLAY_TYPE_KEY] = display_options_dict
+        if self.main_list_view_state == SHOW_EACH_CARD:
+            del display_options_dict[MENU_OPTIONS.SHOW_EACH_CARD_DISPLAY_TYPE]
+        elif self.main_list_view_state == SHOW_WITH_AMOUNT:
+            del display_options_dict[MENU_OPTIONS.SHOW_WITH_AMOUNT_DISPLAY_TYPE]
+
+        if len(display_options_dict) > 0:
+
+            display_options_dict[ScrollableDropdownMenu.N_OPTIONS_SHOWN_KEY] = MENU_OPTIONS.DISPLAY_OPTIONS_SHOWN_AMOUNT
+            mdict[MENU_OPTIONS.DISPLAY_TYPE_KEY] = display_options_dict
 
         # main list states
         main_list_state_dict = {}
@@ -2228,11 +2215,13 @@ class RenderableCardListviewer(Frame):
                 elif selection == MENU_OPTIONS.SHOW_EACH_CARD_DISPLAY_TYPE:
                     if self.main_list_view_state != SHOW_EACH_CARD:
                         self.main_list_view_state = SHOW_EACH_CARD
+                        self.create_dropdown_menu()
                         self.recalculate_main_list_positions()
 
                 elif selection == MENU_OPTIONS.SHOW_WITH_AMOUNT_DISPLAY_TYPE:
                     if self.main_list_view_state != SHOW_WITH_AMOUNT:
                         self.main_list_view_state = SHOW_WITH_AMOUNT
+                        self.create_dropdown_menu()
                         self.recalculate_main_list_positions()
 
                 # group selection
@@ -2295,6 +2284,12 @@ class RenderableCardListviewer(Frame):
         Creates the own dropdown menu.
         """
         self.dropdown_menu_tuple_options_dict = self.create_dropdown_menu_dict()
+
+        if len(self.dropdown_menu_tuple_options_dict) == 0:
+
+            self.dropdown_menu_tuple_options_dict = None
+            return
+
         self.dropdown_menu_options_dict, \
             self.dropdown_menu_tuple_dropdownkey_dict = ScrollableDropdownMenu.page_keys_to_dropdownkey(
                 self.dropdown_menu_tuple_options_dict,
@@ -2740,7 +2735,7 @@ class RenderableCardListviewer(Frame):
             if self.selected_card_index < self.palette.cards_per_line:
                 if not self.card_moving_active:
                     self.state = MENU_BUTTON_FOCUSED
-            elif (self.selected_card_index - self.palette.cards_per_line) not in [x[1] for x in self.rendered_rows]:
+            elif (self.selected_card_index - self.palette.cards_per_line) not in [x[1] for x in self.rendered_card_previews]:
                 self.state = MOVING_ONE_ROW_UP
                 self.initialize_move_one_row_up()
             else:
@@ -2795,7 +2790,7 @@ class RenderableCardListviewer(Frame):
                 if self.selected_card_index < self.palette.cards_per_line:
                     self.state = MOVING_ALL_ROWS_UP
                     self.initialize_move_all_rows_up()
-            elif len(self.rendered_rows) < (self.palette.cards_per_line * self.palette.cards_per_column):
+            elif len(self.rendered_card_previews) < (self.palette.cards_per_line * self.palette.cards_per_column):
                 self.selected_card_index += self.palette.cards_per_line
                 self.selected_card_index %= self.n_cards_shown
                 # printing the row info
@@ -2808,7 +2803,7 @@ class RenderableCardListviewer(Frame):
                     text_color=Colors.YELLOW,
                     fade_duration=RenderableCardListviewer.CURRENT_ROW_SHOWN_FADING_DURATION
                 )
-            elif (self.selected_card_index + self.palette.cards_per_line) not in [x[1] for x in self.rendered_rows]:
+            elif (self.selected_card_index + self.palette.cards_per_line) not in [x[1] for x in self.rendered_card_previews]:
 
                 self.state = MOVING_ONE_ROW_DOWN
                 self.initialize_move_one_row_down()
@@ -3269,6 +3264,9 @@ class RenderableCardListviewer(Frame):
         """
         Initializes card movement.
         """
+
+        if not self.group_feature_state.card_moving_enabled:
+            return
 
         self.moving_indices = OrderedDict()
         self.moving_indices[self.selected_card_index] = True
