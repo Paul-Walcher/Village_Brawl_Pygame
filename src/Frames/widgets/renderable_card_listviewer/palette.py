@@ -10,7 +10,7 @@ from constants import (
                         )
 
 from Frames.widgets.renderable_card_listviewer.menu.menu_palette import MenuPalette
-from Frames.widgets.renderable_card_listviewer.info_text import InfoTextPalette
+from Frames.widgets.renderable_card_listviewer.fading_info_text_palette import FadingInfoTextPalette
 
 if TYPE_CHECKING:
     from constants import (
@@ -127,7 +127,7 @@ class Palette:
 
                     #the menu palette
                     menu_palette: MenuPalette = None,
-                    info_text_palette: InfoTextPalette = None
+                    fading_info_text_palette: FadingInfoTextPalette = None
                 ):
 
         self.cards_per_line: int = cards_per_line
@@ -360,7 +360,7 @@ class Palette:
         """
         The menu palette.
         """
-        self.info_text_palette: InfoTextPalette = info_text_palette
+        self.fading_info_text_palette: FadingInfoTextPalette = fading_info_text_palette
         """
         The info text palette.
         """
@@ -368,5 +368,5 @@ class Palette:
         #default if necessary
         if self.menu_palette is None:
             self.menu_palette = MenuPalette()
-        if self.info_text_palette is None:
-            self.info_text_palette = InfoTextPalette()
+        if self.fading_info_text_palette is None:
+            self.fading_info_text_palette = FadingInfoTextPalette()

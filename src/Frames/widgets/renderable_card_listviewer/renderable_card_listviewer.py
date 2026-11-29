@@ -68,7 +68,7 @@ from Frames.widgets.renderable_card_listviewer.sorting_functions import SortingF
 from Frames.widgets.renderable_card_listviewer.focused_text_input_frame import FocusedTextInputFrame
 from Frames.widgets.renderable_card_listviewer.palette import Palette
 from Frames.widgets.renderable_card_listviewer.menu.menu_palette import MenuPalette
-from Frames.widgets.renderable_card_listviewer.info_text import InfoTextPalette
+from Frames.widgets.renderable_card_listviewer.fading_info_text_palette import FadingInfoTextPalette
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.group_functions\
@@ -979,12 +979,12 @@ class RenderableCardListviewer(Frame):
         INFO TEXT
         """
 
-        iheight: int = int(self.height * self.palette.info_text_palette.info_text_vlen_p)
+        iheight: int = int(self.height * self.palette.fading_info_text_palette.info_text_vlen_p)
 
         self.info_text_frame = pygame.Rect(0,
                                            self.height - iheight,
                                            int(self.width *
-                                               self.palette.info_text_palette.info_text_hlen_p),
+                                               self.palette.fading_info_text_palette.info_text_hlen_p),
                                            iheight
                                            )
 
