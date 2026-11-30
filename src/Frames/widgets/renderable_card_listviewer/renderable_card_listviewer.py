@@ -74,6 +74,14 @@ from Frames.widgets.renderable_card_listviewer.focused_text_input_frame import F
 from Frames.widgets.renderable_card_listviewer.palette import Palette
 from Frames.widgets.renderable_card_listviewer.menu.menu_palette import MenuPalette
 from Frames.widgets.renderable_card_listviewer.fading_info_text_palette import FadingInfoTextPalette
+from Frames.widgets.renderable_card_listviewer.rendering import (
+                                                                    renderable_card_listviewer_rerender,
+                                                                    renderable_card_listviewer_prerender,
+                                                                    renderable_card_listviewer_recalculate_main_list_positions,
+                                                                    renderable_card_listviewer_render_list_with_yscroll,
+                                                                    renderable_card_listviewer_render_individual_card,
+                                                                    renderable_card_listviewer_render_full_image
+                                                                    )
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.group_functions\
@@ -411,9 +419,9 @@ class RenderableCardListviewer(Frame):
         The real dropdown menu created from self.dropdown_menu_tuple_options_dict.
         """
 
-        # ==================================
+        #==================================
         # MAIN LIST
-        # ==================================
+        #==================================
 
         self.main_list_frame: pygame.Rect = None
         """
@@ -611,6 +619,9 @@ class RenderableCardListviewer(Frame):
         The height offset for showing each moving card.
         """
         self.card_moving_active: bool = False
+        """
+        If cards are currently being moved.
+        """
 
         # ==================================
         # INTERNAL VARIABLES
@@ -806,7 +817,7 @@ class RenderableCardListviewer(Frame):
         """
         self.currently_moving_cards_indices: list[int] = []
         """
-        List of the currently moving cards.
+        List of the currently moving cards, for rendering.
         """
         self.group_feature_state: FeatureState = group_feature_state
         """
@@ -962,350 +973,18 @@ class RenderableCardListviewer(Frame):
     # ==================================
 
     @override
-    def rerender(self) -> None:
+    def rerender(self):
         """
-        Rerendering
+        Uses renderable_card_listviewer_rerender.
         """
-
-        """
-        VALIDITY CHECK
-        """
-        self._check_validity()
-
-        self.main_list_state = MainListState.INFO_STATE
-        # resetting selection indices
-        self.selection_state_selected_indices = {}
-
-        """
-        INFO TEXT
-        """
-
-        iheight: int = int(self.height * self.palette.fading_info_text_palette.info_text_vlen_p)
-
-        self.fading_info_text_frame_dim = pygame.Rect(
-                                                        0,
-                                                        self.height - iheight,
-                                                        int(self.width *
-                                                            self.palette.fading_info_text_palette.info_text_hlen_p),
-                                                        iheight
-                                                        )
-
-        self.fading_info_text_frame = FadingInfoTextFrame(
-                                                            frame_dim=self.fading_info_text_frame_dim,
-                                                            parent_frame=self,
-                                                            focus_group=self.focus_group,
-                                                            has_focus=False,
-
-                                                            font=self.palette.font,
-                                                            background_color=self.palette.fading_info_text_palette.background_color,
-
-                                                            safe_color=self.palette.fading_info_text_palette.safe_color,
-                                                            warning_color=self.palette.fading_info_text_palette.warning_color,
-                                                            error_color=self.palette.fading_info_text_palette.error_color,
-
-                                                            info_text_hmargin=self.palette.fading_info_text_palette.info_text_hmargin,
-                                                            info_text_vmargin=self.palette.fading_info_text_palette.info_text_vmargin,
-
-                                                            outline_size_p=self.palette.fading_info_text_palette.outline_size_p,
-                                                            outline_color=self.palette.fading_info_text_palette.outline_color
-                                                            )
-
-        """
-        FULL FRAME + BORDER FRAME
-        """
-
-        # resetting card index
-        self.selected_card_index = 0
-        # creating the full image surface
-        self.full_image_surface = pygame.Surface(
-            (self.width, self.height), pygame.SRCALPHA)
-        # getting border width and height
-        self.border_width = int(self.palette.border_frame_margin * self.width)
-        self.border_height = int(self.palette.border_frame_margin * self.height)
-        # the inner area is the frame inside without the border
-        self.inner_area = pygame.Rect(
-            self.x + self.border_width,
-            self.y + self.border_height,
-            self.width - 2*self.border_width,
-            self.height - 2*self.border_height
-
-        )
-        relative_inner_frame_dim = graphics.position_relative(
-            anchor_rect=self.frame_dim, make_relative_rect=self.inner_area)
-        # popup frame
-        self.popup_frame_dim = graphics.apply_margins(
-            relative_inner_frame_dim, self.palette.popup_hmargin, self.palette.popup_vmargin)
-        # calculating actual border outline sizes
-        self.border_outline_width = int(
-            self.border_width * self.palette.border_frame_outline_margin)
-        self.border_outline_height = int(
-            self.border_height * self.palette.border_frame_outline_margin)
-        # selecting
-        self.used_border_outline_size = min(
-            self.border_outline_width, self.border_outline_height)
-        # the inner border corners
-        self.inner_border_corners = [
-            (self.border_width-self.used_border_outline_size,
-             self.border_height - self.used_border_outline_size),
-            (self.width - self.border_width,
-             self.border_height - self.used_border_outline_size),
-            (self.width - self.border_width, self.height -
-             self.border_height + self.used_border_outline_size),
-            (self.border_width - self.used_border_outline_size,
-             self.height - self.border_height)
-        ]
-        # (rect, color)
-        self.border_lines = [
-            (pygame.Rect(0, 0, self.width, self.border_height), self.palette.border_frame_color),
-            (pygame.Rect(self.width - self.border_width, 0,
-                         self.border_width, self.height), self.palette.border_frame_color),
-            (pygame.Rect(0, 0, self.border_width,
-                         self.height), self.palette.border_frame_color),
-            (pygame.Rect(0, self.height - self.border_height,
-                         self.width, self.border_height), self.palette.border_frame_color),
-
-            # outer outline
-            (pygame.Rect(
-                0, 0, self.width, self.border_outline_height), self.palette.border_frame_outline_color),
-            (pygame.Rect(self.width - self.border_outline_width, 0,
-                         self.border_outline_width, self.height), self.palette.border_frame_outline_color),
-            (pygame.Rect(0, 0, self.border_outline_width,
-                         self.height), self.palette.border_frame_outline_color),
-            (pygame.Rect(0, self.height - self.border_outline_height, self.width,
-                         self.border_outline_height), self.palette.border_frame_outline_color)
-
-            # inner outline will be calculated
-        ]
-
-        # helper function, connects the inner border corners
-        def rs(p1: point_t, p2: point_t) -> pygame.Rect:
-            """
-            This inner function calculates
-            the rectangles for the inner outline.
-            """
-
-            x: int = p1[0]
-            y: int = p1[1]
-            # x and y of the first point
-
-            w: int = p2[0] - p1[0]
-            if w == 0:
-                w = self.used_border_outline_size
-
-            h: int = p2[1] - p1[1]
-            if h == 0:
-                h = self.used_border_outline_size
-
-            if w < 0 or h < 0:
-
-                x = p2[0]
-                y = p2[1]
-
-                w = p1[0] - p2[0]
-                if w == 0:
-                    w = self.used_border_outline_size
-
-                h = p1[1] - p2[1]
-                if h == 0:
-                    h = self.used_border_outline_size
-
-            # x, y are the top left, w and h the width
-            # if any of the width or height are the same,
-            # they are on top of each other and need to be
-            # expanded by the used border outline size
-
-            return pygame.Rect(x, y, w, h)
-
-        # creating the render rectangles
-        for i in range(len(self.inner_border_corners)+1):
-            # wrap around by one to connect the last point with the first
-
-            i1: int = i % len(self.inner_border_corners)
-            i2: int = (i+1) % len(self.inner_border_corners)
-            # indices
-            p1: point_t = None  # the first point
-            p2: point_t = None  # the second point
-            p1, p2 = self.inner_border_corners[i1], self.inner_border_corners[i2]
-            # constructing and adding a rect to the border lines.
-            self.border_lines.append(
-                (rs(p1, p2), self.palette.border_frame_outline_color))
-
-        """
-        MENU LABEL AND INNER MENU LABEL
-        """
-        self.menu_label_height = int(
-            self.inner_area.height * self.palette.menu_palette.menu_label_vmargin)
-        self.menu_label_surface = pygame.Surface(
-            (self.inner_area.width, self.menu_label_height), pygame.SRCALPHA)
-        self.menu_label_highlighted_surface = self.menu_label_surface.copy()
-        self.menu_label_highlighted_surface.fill(
-            (*self.palette.menu_palette.menu_label_highlighted_color, self.palette.menu_palette.menu_label_highlighted_alpha))
-        self.menu_label_surface_pos = (self.inner_area.x, self.inner_area.y)
-        # calculating menu label dimensions
-        self.menu_label_frame = self.inner_area.copy()
-        self.menu_label_frame.height = self.menu_label_height
-        # inner menu label is the label after applying the margins
-        self.inner_menu_label_frame = self.menu_label_frame.copy()
-        self.inner_menu_label_frame = graphics.apply_margins(
-            self.inner_menu_label_frame, self.palette.menu_palette.menu_label_inner_hmargin, self.palette.menu_palette.menu_label_inner_vmargin)
-
-        """
-        -----------------------------------------
-        MENU LABEL WIDGETS
-        -----------------------------------------
-        """
-
-        # now calculating the menu options
-        self.menu_button_frame, \
-            self.deckname_frame, \
-            self.decksize_frame = graphics.split_rect_horizontally(
-                pygame.Rect(
-                    self.inner_menu_label_frame.x - self.menu_label_frame.x,
-                    self.inner_menu_label_frame.y - self.menu_label_frame.y,
-                    self.inner_menu_label_frame.width,
-                    self.inner_menu_label_frame.height
-                ),
-
-                [
-                    self.palette.menu_palette.menu_label_menu_button_hmargin,
-                    1.0 -
-                    (self.palette.menu_palette.menu_label_menu_button_hmargin +
-                     self.palette.menu_palette.menu_label_decksize_text_hmargin),
-                    self.palette.menu_palette.menu_label_decksize_text_hmargin
-                ]
-            )
-        # now rendering the menu items
-        # rendering the menu button
-        self.menu_button_unfocused_image_rendered, \
-            self.menu_button_unfocused_image_rendered_pos = graphics.img_load_and_position_smoothscale(
-                self.palette.menu_palette.menu_button_unfocused_image, self.menu_button_frame)
-        self.menu_button_focused_image_rendered, \
-            self.menu_button_focused_image_rendered_pos = graphics.img_load_and_position_smoothscale(
-                self.palette.menu_palette.menu_button_focused_image, self.menu_button_frame)
-
-        """
-        -----------------------------------------
-        CARD POSITION CALCULATIONS
-        -----------------------------------------
-        """
-
-        # getting the inner area for the cardlist
-        self.main_list_frame = relative_inner_frame_dim.copy()
-
-        self.main_list_frame.y += self.menu_label_frame.height
-        self.main_list_frame.height -= self.menu_label_frame.height
-
-        # getting the inner main list
-        self.inner_main_list_frame = graphics.apply_margins(
-            self.main_list_frame, self.palette.main_list_hmargin, self.palette.main_list_vmargin)
-
-        """
-        -----------------------------------------
-        MAIN LIST STATE INFO PANEL
-        -----------------------------------------
-        """
-
-        self.create_main_list_state_info_panel()
-
-        self.create_dropdown_menu()
-        # now getting the card positions
-        self.recalculate_main_list_positions()
-
-        self.key_clock.start()
-        self.intro_delay_clock.start()
-        # prerendering
-        self.raise_prerender_flag()
+        renderable_card_listviewer_rerender(self)
 
     @override
     def prerender(self) -> None:
         """
-        Prerendering.
+        Uses renderable_card_listviewer_prerender
         """
-
-        self.surface.fill(self.palette.main_list_color)
-        self.menu_label_surface.fill(self.palette.menu_palette.menu_label_color)
-        # rendering visible cards
-        self.render_list_with_yscroll()
-
-        for rect, color in self.border_lines:
-            pygame.draw.rect(self.surface, color, rect)
-
-        if self.state == MENU_BUTTON_FOCUSED:
-            self.menu_label_highlighted_surface = pygame.Surface(
-                (self.menu_button_frame.width, self.menu_button_frame.height), pygame.SRCALPHA)
-            self.menu_label_highlighted_surface.fill(
-                (*self.palette.menu_palette.menu_label_highlighted_color, self.palette.menu_palette.menu_label_highlighted_alpha))
-            self.menu_label_surface.blit(
-                self.menu_label_highlighted_surface, (self.menu_button_frame.x, self.menu_button_frame.y))
-        elif self.state == MENU_DECKNAME_FOCUSED:
-            self.menu_label_highlighted_surface = pygame.Surface(
-                (self.deckname_frame.width, self.deckname_frame.height), pygame.SRCALPHA)
-            self.menu_label_highlighted_surface.fill(
-                (*self.palette.menu_palette.menu_label_highlighted_color, self.palette.menu_palette.menu_label_highlighted_alpha))
-            self.menu_label_surface.blit(
-                self.menu_label_highlighted_surface, (self.deckname_frame.x, self.deckname_frame.y))
-        elif self.state == MENU_DECKSIZE_FOCUSED:
-            self.menu_label_highlighted_surface = pygame.Surface(
-                (self.decksize_frame.width, self.decksize_frame.height), pygame.SRCALPHA)
-            self.menu_label_highlighted_surface.fill(
-                (*self.palette.menu_palette.menu_label_highlighted_color, self.palette.menu_palette.menu_label_highlighted_alpha))
-            self.menu_label_surface.blit(
-                self.menu_label_highlighted_surface, (self.decksize_frame.x, self.decksize_frame.y))
-        # widgets
-        # button
-        button_img = (self.menu_button_focused_image_rendered if self.state in
-
-                      [MENU_BUTTON_FOCUSED,
-                       MENU_BUTTON_SELECTED_ANIMATION]
-
-                      else self.menu_button_unfocused_image_rendered)
-
-        button_pos = (self.menu_button_focused_image_rendered_pos if self.state in
-
-                      [MENU_BUTTON_FOCUSED,
-                       MENU_BUTTON_SELECTED_ANIMATION]
-
-                      else self.menu_button_unfocused_image_rendered_pos)
-
-        self.menu_label_surface.blit(button_img, button_pos)
-        # deckname
-        for surf, pos in self.deckname_rendered_and_positions:
-            self.menu_label_surface.blit(surf, pos)
-        for surf, pos in self.decksize_rendered_and_positions:
-            self.menu_label_surface.blit(surf, pos)
-
-        # bliting the widgets onto the label
-        self.surface.blit(self.menu_label_surface, self.menu_label_surface_pos)
-
-        # rendering the main list state info panel
-        if self.palette.main_list_state_info_panel_shown and self.group_feature_state.main_list_state_info_panel_shown:
-            self.render_main_list_state_info_panel(
-                self.surface, self.main_list_state_info_panel_frame.x, self.main_list_state_info_panel_frame.y)
-
-        self.fading_info_text_frame.render(self.surface)
-
-        if self.state == DROPDOWN_MENU_ACTIVE or\
-                (self.state == ENTER_PRESSED and self.prev_state == DROPDOWN_MENU_ACTIVE):
-
-            self.dropdown_menu.render(self.surface)
-
-        if self.state == FULL_IMAGE_SHOWN:
-            self.surface.blit(self.full_image_surface, (0, 0))
-        elif self.focused_text_input_subframe is not None:
-            self.focused_text_input_subframe.render(self.surface)
-
-        # checking for group deletion popup
-        if self.state == GROUP_DELETION_POPUP_SHOWN:
-            self.group_deletion_popup.render(self.surface)
-        elif self.state == GROUP_IMPORTING_POPUP_SHOWN:
-            self.group_importing_popup.render(self.surface)
-        elif self.state in [
-            CARDINFO_SLIDING_IN,
-            CARDINFO_SHOWN,
-            CARDINFO_SLIDING_OUT
-        ]:
-
-            self.cardinfo_frame.render(self.surface)
+        renderable_card_listviewer_prerender(self)
 
     def create_deckname_text(self) -> None:
         """
@@ -1419,306 +1098,20 @@ class RenderableCardListviewer(Frame):
 
         return main_list_state_to_page[self.main_list_state]
 
-    def recalculate_main_list_positions(self, keep_current_state: bool = False) -> None:
+    def recalculate_main_list_positions(self, keep_current_state: bool = False):
         """
-        The method to recalculate
-        the rectangles and positions of the card previews.
-
-        if keep_current_state == True,
-        the cards wont be reloaded, the yscroll will stay the same,
-        and the selected index will only change if it is invalid.
+        Uses renderable_card_listviewer_recalculate_main_list_positions.
         """
-        # Keep cached resources when only the group/order changes. They depend
-        # on the render dimensions, not on the card's screen position.
-        previous_image_size = (self.cardimage_width, self.cardimage_height)
-        previous_text_size = self._base_text_render_size
-
-        # getting the separator width
-        self.main_list_hseparator_width = int(
-            self.inner_main_list_frame.width * self.palette.main_list_separator_h_percentage)
-        self.main_list_vseparator_height = int(
-            self.inner_main_list_frame.height * self.palette.main_list_separator_v_percentage)
-        # getting the remaining width
-        self.main_list_hseparator_size = (
-            self.main_list_hseparator_width // (self.palette.cards_per_line-1) if self.palette.cards_per_line > 1 else 0)
-        self.main_list_vseparator_size = (self.main_list_vseparator_height // (
-            self.palette.cards_per_column-1) if self.palette.cards_per_column > 1 else 0)
-        # calculating the shown cardsizes
-        self.main_list_cwidth = (self.inner_main_list_frame.width -
-                                 self.main_list_hseparator_width) // self.palette.cards_per_line
-        self.main_list_cheight = (self.inner_main_list_frame.height -
-                                  self.main_list_vseparator_height) // self.palette.cards_per_column
-
-        # setting the movement offsets
-        self.rendered_moving_cards_width_offset = self.main_list_cwidth // self.max_moving_cards_shown
-        self.rendered_moving_cards_height_offset = self.main_list_cheight // self.max_moving_cards_shown
-
-        if not keep_current_state:
-
-            gcards = []
-            gcardorder: cardorder_t = Cardgroup.cardorder(group=self.groups[self.shown_group])
-
-            if self.main_list_view_state == SHOW_EACH_CARD:
-                # give each card its own entry
-                gcards = []
-
-                for (cclass, amount) in gcardorder:
-                    for i in range(amount):
-                        gcards.append((cclass, 1))
-
-            elif self.main_list_view_state == SHOW_WITH_AMOUNT:
-
-                gcards = []
-
-                #no cardorder needed, construct from cardlist
-                clist: cardlist_t = Cardgroup.cardlist(group=self.groups[self.shown_group])
-
-                for (cclass, amount) in clist.items():
-                    gcards.append((cclass, amount))
-
-            if self.sorting_function is not SortingFunctions.no_order:
-                #sort and reconstruct cardorder
-                self.main_list_cards = self.sorting_function(gcards)
-                #reset the sorting function
-                self.sorting_function = SortingFunctions.no_order
-
-                new_cardorder: cardorder_t = self.cardorder_from_main_list_cards()
-                Cardgroup.cardorder(group=self.groups[self.shown_group], cardorder=new_cardorder)
-
-            else:
-
-                self.main_list_cards = gcards
-
-
-            self.selected_card_index = 0
-            self.main_list_yscroll = 0
-
-        # rendering all cards, and adding their position
-        self.subtext_width = 0
-        self.subtext_height = 0
-        self.cardimage_width = 0
-        self.cardimage_height = 0
-        self.main_list_card_height = 0
-
-        if self.main_list_view_state == SHOW_WITH_AMOUNT:
-            self.subtext_width = self.main_list_cwidth
-            self.subtext_height = int(
-                self.main_list_cheight * self.palette.subtext_margin)
-            self.cardimage_width = self.main_list_cwidth
-            self.cardimage_height = self.main_list_cheight - self.subtext_height
-        else:
-            self.subtext_width = 0
-            self.subtext_height = 0
-            self.cardimage_width = self.main_list_cwidth
-            self.cardimage_height = self.main_list_cheight
-
-        # Text surfaces are rendered into the standard text rectangle. During
-        # the pressed-card animation, the cached result is scaled to the
-        # animated rectangle instead of being rerendered at every size.
-        base_text_rect = graphics.apply_margins(
-            pygame.Rect(0, 0, self.subtext_width, self.subtext_height),
-            self.palette.cardtext_hmargin,
-            self.palette.cardtext_vmargin
-        )
-        self._base_text_render_size = base_text_rect.size
-
-        current_image_size = (self.cardimage_width, self.cardimage_height)
-        if previous_image_size != current_image_size:
-            self.card_render_cache.clear()
-            self.shadow_render_cache.clear()
-
-        if previous_text_size != self._base_text_render_size:
-            self.text_render_cache.clear()
-
-        cx = self.inner_main_list_frame.x + \
-            (self.inner_main_list_frame.width // 2 -
-             self.main_list_cwidth // 2 if self.palette.cards_per_line == 1 else 0)
-        cy = self.inner_main_list_frame.y + \
-            (self.inner_main_list_frame.height // 2 -
-             self.main_list_cheight // 2 if self.palette.cards_per_column == 1 else 0)
-
-        main_list_cards_index = 0
-        count = 0
-        card_id_index = 0
-
-        self.main_list_cards_dict = {}
-        self.main_list_cards_rects = {}
-
-        """
-        Creating and assigning card previews.
-        """
-
-        for cardclass, amount in self.main_list_cards:
-
-            if amount == 0:
-                main_list_cards_index += 1
-                continue
-
-            if self.main_list_view_state == SHOW_WITH_AMOUNT:
-
-                img_rect = pygame.Rect(
-                    cx, cy, self.cardimage_width, self.cardimage_height)
-                text_rect = pygame.Rect(
-                    cx, cy + self.cardimage_height, self.subtext_width, self.subtext_height)
-                # applying the margins
-                text_rect = graphics.apply_margins(
-                    text_rect, self.palette.cardtext_hmargin, self.palette.cardtext_vmargin)
-
-                if cy not in self.main_list_cards_rects:
-                    self.main_list_cards_rects[cy] = []
-
-                self.main_list_cards_rects[cy].append(
-                    (card_id_index, main_list_cards_index, img_rect, text_rect))
-                self.main_list_cards_dict[card_id_index] = (
-                    main_list_cards_index, img_rect, text_rect, cy)
-
-                main_list_cards_index += 1
-                card_id_index += 1
-
-                cx += self.main_list_cwidth + self.main_list_hseparator_size
-
-                if not (card_id_index) % self.palette.cards_per_line:
-
-                    cx = self.inner_main_list_frame.x + \
-                        (self.inner_main_list_frame.width // 2 -
-                         self.main_list_cwidth // 2 if self.palette.cards_per_line == 1 else 0)
-                    cy += self.main_list_cheight + self.main_list_vseparator_size
-
-            elif self.main_list_view_state == SHOW_EACH_CARD:
-
-                for cardcp in range(amount):
-
-                    img_rect = pygame.Rect(
-                        cx, cy, self.cardimage_width, self.cardimage_height)
-                    text_rect = pygame.Rect(
-                        cx, cy + self.cardimage_height, self.subtext_width, self.subtext_height)
-
-                    if cy not in self.main_list_cards_rects:
-                        self.main_list_cards_rects[cy] = []
-
-                    self.main_list_cards_rects[cy].append(
-                        (card_id_index, main_list_cards_index, img_rect, text_rect))
-                    self.main_list_cards_dict[card_id_index] = (
-                        main_list_cards_index, img_rect, text_rect, cy)
-
-                    card_id_index += 1
-
-                    cx += self.main_list_cwidth + self.main_list_hseparator_size
-
-                    if not (card_id_index) % self.palette.cards_per_line:
-
-                        cx = self.inner_main_list_frame.x + \
-                            (self.inner_main_list_frame.width // 2 -
-                             self.main_list_cwidth // 2 if self.palette.cards_per_line == 1 else 0)
-                        cy += self.main_list_cheight + self.main_list_vseparator_size
-
-                main_list_cards_index += 1
-
-        self.n_cards_shown = card_id_index
-        # Dict insertion order follows the ascending row positions generated
-        # above, so this tuple is sorted and can be searched with bisect.
-        self.main_list_row_positions = tuple(self.main_list_cards_rects)
-
-        # rendering the name
-        self.create_deckname_text()
-        # rendering the decksize
-        self.create_decksize_text()
-
-        # checking the selected index
-        if self.selected_card_index < 0 or self.selected_card_index >= self.n_cards_shown:
-            self.selected_card_index = 0
+        renderable_card_listviewer_recalculate_main_list_positions(self, keep_current_state)
 
 
     def render_list_with_yscroll(self) -> None:
         """
         Renders only visible card rows and reuses cached image, text, and
-        shadow surfaces wherever possible.
+        Uses renderable_card_listviewer_render_list_with_yscroll.
         """
-        self.rendered_card_previews = []
+        renderable_card_listviewer_render_list_with_yscroll(self)
 
-        row_positions = self.main_list_row_positions
-        if not row_positions:
-            return
-
-        # Find the first and last rows intersecting the visible list area.
-        # This avoids scanning every row when the card list is very large.
-        visible_top = (
-            self.inner_main_list_frame.y
-            - self.main_list_yscroll
-            - self.main_list_cheight
-        )
-        visible_bottom = (
-            self.inner_main_list_frame.bottom
-            - self.main_list_yscroll
-        )
-        first_row = bisect_left(row_positions, visible_top)
-        after_last_row = bisect_right(row_positions, visible_bottom)
-
-        for cy in row_positions[first_row:after_last_row]:
-            for id_index, main_list_cards_idx, img_rect, text_rect in self.main_list_cards_rects[cy]:
-
-                if self.card_moving_active:
-                    if id_index in self.moving_indices and self.moving_indices[id_index]:
-                        continue
-
-                self.render_individual_card(
-                    cy=cy,
-                    id_index=id_index,
-                    main_list_cards_idx=main_list_cards_idx,
-                    img_rect=img_rect,
-                    text_rect=text_rect
-                )
-
-        if self.card_moving_active:
-
-            # getting the rects
-            base_main_list_cards_index, \
-                base_img_rect, \
-                base_text_rect, \
-                base_cy = self.main_list_cards_dict[self.selected_card_index]
-
-            base_img_rect = base_img_rect.copy()
-            base_text_rect = base_text_rect.copy()
-            # getting the offset
-            base_img_rect.x -= 2 * self.rendered_moving_cards_width_offset
-            base_img_rect.y -= 2 * self.rendered_moving_cards_height_offset
-
-            base_text_rect.x -= 2 * self.rendered_moving_cards_width_offset
-            base_text_rect.y -= 2 * self.rendered_moving_cards_height_offset
-
-            # adding offsets for showing the cards
-            base_img_rect.x += len(self.rendered_moving_indices) * \
-                self.rendered_moving_cards_width_offset
-            base_img_rect.y -= len(self.rendered_moving_indices) * \
-                self.rendered_moving_cards_height_offset
-
-            base_text_rect.x += len(self.rendered_moving_indices) * \
-                self.rendered_moving_cards_width_offset
-            base_text_rect.y -= len(self.rendered_moving_indices) * \
-                self.rendered_moving_cards_height_offset
-
-            for id_index in self.rendered_moving_indices[::-1]:
-
-                main_list_cards_idx, \
-                    img_rect, \
-                    text_rect, \
-                    cy = self.main_list_cards_dict[id_index]
-
-                # render from back to front
-                self.render_individual_card(
-                    cy=base_cy,
-                    id_index=id_index,
-                    main_list_cards_idx=main_list_cards_idx,
-                    img_rect=base_img_rect,
-                    text_rect=base_text_rect
-                )
-
-                # shifting
-                base_img_rect.x -= self.rendered_moving_cards_width_offset
-                base_img_rect.y += self.rendered_moving_cards_height_offset
-
-                base_text_rect.x -= self.rendered_moving_cards_width_offset
-                base_text_rect.y += self.rendered_moving_cards_height_offset
 
     def render_individual_card(
         self,
@@ -1729,214 +1122,24 @@ class RenderableCardListviewer(Frame):
         text_rect: pygame.Rect
     ) -> None:
         """
-        Renders the individual card at id_index.
+        Uses renderable_card_listviewer_render_individual_card.
         """
-
-        base_image_width = img_rect.width
-        base_image_height = img_rect.height
-
-        selected_image_width: int = int(0.7 * base_image_width)
-        selected_image_height: int = int(0.7 * base_image_height)
-
-        self.rendered_card_previews.append(
-            (cy, id_index, main_list_cards_idx, img_rect, text_rect))
-        cinfo = self.main_list_cards[main_list_cards_idx][0].info()
-
-        # Cache the image at its normal layout size. Card-press
-        # animation changes the rectangle every tick, so cache the
-        # stable base surface and scale that surface for the animation.
-
-        img_render_width: int = base_image_width
-        img_render_height: int = base_image_height
-
-        base_full_rect: pygame.Rect = pygame.Rect(0, 0,
-                                                  img_rect.width,
-                                                  img_rect.height
-                                                  )
-
-        positioned_base_full_rect: pygame.Rect = base_full_rect.copy()
-
-        positioned_base_full_rect.x = img_rect.x
-        positioned_base_full_rect.y = img_rect.y + self.main_list_yscroll
-
-        # changing appearance for selected cards
-        if self.main_list_state == MainListState.SELECTION_STATE:
-            if self.shown_group in self.selection_state_selected_indices:
-
-                gsdict = self.selection_state_selected_indices[self.shown_group]
-
-                if id_index in gsdict and gsdict[id_index]:
-
-                    img_render_width = selected_image_width
-                    img_render_height = selected_image_height
-
-        image_key = (
-            cinfo.card_image_path,
-            img_render_width,
-            img_render_height
-        )
-        cached_image = self.card_render_cache.get(image_key)
-        if cached_image is None:
-
-            img_size_rect: pygame.Rect = pygame.Rect(
-                0, 0, image_key[1], image_key[2])
-            img_surf, pos = graphics.img_load_and_position_smoothscale(
-                cinfo.card_image_path,
-                img_size_rect
-            )
-            # correcting the position
-            cached_image = (img_surf, pos)
-            self.card_render_cache[image_key] = cached_image
-            if len(self.card_render_cache) > CARD_IMAGE_CACHE_LIMIT:
-                self.card_render_cache.popitem(last=False)
-        else:
-            self.card_render_cache.move_to_end(image_key)
-
-        img, base_img_pos = cached_image
-        img_pos = base_img_pos
-
-        img_render_pos = (
-            img_rect.x + img_pos[0],
-            img_rect.y + img_pos[1] + self.main_list_yscroll
-        )
-
-        if (
-            self.selected_card_index == id_index
-            and self.state == MAIN_LIST_FOCUSED
-        ):
-            # Scale the selected card slightly. Use integer dimensions
-            # because pygame.transform.scale expects integer sizes.
-            img_render_pos = (
-                                img_render_pos[0] - int(self.palette.selected_card_size_increase_percentage * img.get_width()),
-                                img_render_pos[1] - int(self.palette.selected_card_size_increase_percentage * img.get_height())
-                                )
-            img = graphics.scale_surface(img=img, scale=(1.0+self.palette.selected_card_size_increase_percentage), scale_function=pygame.transform.smoothscale)
-
-        rendered_img_rect: pygame.Rect = pygame.Rect(
-            img_render_pos[0],
-            img_render_pos[1],
-            img.get_width(),
-            img.get_height()
-        )
-        shadow_rect = rendered_img_rect.copy()
-        shadow_rect.x += int(self.palette.cardshadow_hoffset_p * shadow_rect.width)
-        shadow_rect.y += int(self.palette.cardshadow_voffset_p * shadow_rect.height)
-
-        shadow_color = (
-            (*Colors.BLACK, self.palette.cardshadow_alpha)
-            if (
-                id_index != self.selected_card_index
-                or self.state != MAIN_LIST_FOCUSED
-            )
-            else (*RenderableCardListviewer.main_list_state_to_background_color_mapping[self.main_list_state], self.palette.selected_cardshadow_alpha)
-        )
-
-        # Shadow surfaces are identical for cards with equal size and
-        # color; reuse them instead of allocating one every frame.
-        shadow_key = (shadow_rect.size, shadow_color)
-        shadow_surf = self.shadow_render_cache.get(shadow_key)
-        if shadow_surf is None:
-            shadow_surf = pygame.Surface(shadow_rect.size, pygame.SRCALPHA)
-            shadow_surf.fill(shadow_color)
-            self.shadow_render_cache[shadow_key] = shadow_surf
-            if len(self.shadow_render_cache) > SHADOW_CACHE_LIMIT:
-                self.shadow_render_cache.popitem(last=False)
-        else:
-            self.shadow_render_cache.move_to_end(shadow_key)
-
-        # the selection color if this card is currently selected during selection state
-        if self.main_list_state == MainListState.SELECTION_STATE\
-                and self.shown_group in self.selection_state_selected_indices:
-            # checking if this card is selected
-            gsdict = self.selection_state_selected_indices[self.shown_group]
-
-            if id_index in gsdict and\
-                    gsdict[id_index]:
-
-                select_color: color_t = None
-
-                if id_index != self.selected_card_index:
-                    select_color = (
-                        *self.palette.card_selected_in_selection_state_color, self.palette.cardshadow_alpha)
-                else:
-
-                    r1, g1, b1 = self.palette.card_selected_in_selection_state_color
-                    r2, g2, b2 = RenderableCardListviewer.main_list_state_to_background_color_mapping[
-                        self.main_list_state]
-
-                    select_color = (
-                        (r1 + r2) // 2,
-                        (g1 + g2) // 2,
-                        (b1 + b2) // 2,
-                        self.palette.cardshadow_alpha
-                    )
-
-                selection_rect = graphics.apply_margins(
-                    rendered_img_rect, -0.25, -0.25)
-                self.surface.fill(select_color, rect=selection_rect)
-
-            else:
-                self.surface.blit(shadow_surf, (shadow_rect.x, shadow_rect.y))
-
-        else:
-            self.surface.blit(shadow_surf, (shadow_rect.x, shadow_rect.y))
-
-        self.surface.blit(img, img_render_pos)
-
-        card_subtext: str = self.get_card_subtext(
-            y_position=cy,
-            id_index=id_index,
-            main_list_index=main_list_cards_idx,
-            img_rect=img_rect,
-            text_rect=text_rect
-        )
-
-
-        if card_subtext is not None:
-
-            base_text_width, base_text_height = text_rect.width, text_rect.height
-            text_key = (card_subtext, base_text_width, base_text_height)
-            trend = self.text_render_cache.get(text_key)
-
-            if trend is None:
-                trend = graphics.render_page_from_chars(
-                    self.palette.font,
-                    [card_subtext],
-                    pygame.Rect(0, 0, base_text_width, base_text_height),
-                    self.palette.card_text_description_color,
-                    centered=True,
-                    vertical_centered=True
-                )
-                #if we are in a enter pressed state do not cache
-                if not (self.state == ENTER_PRESSED and self.selected_card_index == id_index):
-                    self.text_render_cache[text_key] = trend
-
-            # The text rectangle also changes during the pressed-card
-            # animation. Scale the cached text layout instead of
-            # rendering the same string again at every animation step.
-
-            for surf, pos in trend:
-
-                self.surface.blit(
-                    surf,
-                        (
-                        pos[0] + text_rect.x,
-                        pos[1] + text_rect.y + self.main_list_yscroll
-                        )
-                    )
+        renderable_card_listviewer_render_individual_card(
+                                                            self,
+                                                            cy=cy,
+                                                            id_index=id_index,
+                                                            main_list_cards_idx=main_list_cards_idx,
+                                                            img_rect=img_rect,
+                                                            text_rect=text_rect
+                                                            )
 
 
     def render_full_image(self, cinfo: Renderable_CardInfo) -> None:
         """
-        Renders the image of the given cardinfo as a full image.
+        Uses renderable_card_listviewer_render_full_image
         """
-        cw, ch = self.width // 2, int(self.height * 0.9)
-        center_frame = pygame.Rect(cw // 2, (self.height - ch) // 2, cw, ch)
-        cimage = cinfo.get_card_image_rendered(center_frame)
-        cpos = graphics.get_center_with_surface(cimage, center_frame)
+        renderable_card_listviewer_render_full_image(self, cinfo)
 
-        self.full_image_surface.fill((*Colors.BLACK, 200))
-        self.full_image_surface.blit(cimage, cpos)
 
     def get_card_subtext(
         self,

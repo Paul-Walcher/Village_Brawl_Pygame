@@ -10,7 +10,7 @@ from Frames.frame_enums import FrameEnums
 import graphics
 from graphics import text_t, colored_text_t, page_t, colored_page_t, surface_with_position_t, rendered_surface_position_tuples_t
 
-from constants import color_t, R_ID, Fonts, Colors, id_t
+from constants import color_rgb_t, color_rgba_t, color_t, R_ID, Fonts, Colors, id_t
 from event_queue_manager import Event
 from clock import Clock
 
@@ -36,20 +36,17 @@ class Button(Label):
             return copy_event
 
     class EventTypes:
-        
+
         BUTTON_PRESS_FINISHED: id_t = R_ID()
 
     def __init__(
                 self,
                 frame_dim: pygame.Rect, #the frame dimension
 
-                hmargin: float = 0.0, #the horizontal margin
-                vmargin: float = 0.0, #the vertical margin
                 text_hmargin: float = 0.2, #the horizontal margin for the text inside the button
                 text_vmargin: float = 0.1, #the vertical margin for the text inside the button.
                 text_selected_hmargin: float = 0.1, #margin for when the text is selected
                 text_selected_vmargin: float = 0.05, #margin for when the text is selected.
-
 
                 font: pygame.font.Font = Fonts.STANDARD_FONT, #used for the text
 
@@ -61,8 +58,13 @@ class Button(Label):
 
                 callback_func: Callable[[Any], Any] = lambda x: None, #the callback function called when pressed
 
-                background_color: color_t = Colors.TRANSPARENT, #the background color, visible if no image was given.
-                selected_background_color: color_t = Colors.TRANSPARENT, #the background color for when the button is selected
+                background_color: color_rgba_t = Colors.TRANSPARENT, #the background color, visible if no image was given.
+                selected_background_color: color_rgba_t = Colors.TRANSPARENT, #the background color for when the button is selected
+
+                outline_size_p: float = 0.0,
+                selected_outline_size_p: float = 0.0,
+                outline_color: color_rgba_t = Colors.rgba(Colors.BLACK, 255),
+                selected_outline_color: color_rgba_t = Colors.rgba(Colors.BLACK, 255),
 
                 image_scaling_function: Callable[[pygame.Surface, tuple[int, int]], pygame.Surface] \
                                         = pygame.transform.smoothscale, #the function for scaling the image
@@ -78,8 +80,6 @@ class Button(Label):
         Label.__init__(
                         self,
                         frame_dim=frame_dim,
-                        hmargin=hmargin,
-                        vmargin=vmargin,
                         text_hmargin=text_hmargin,
                         text_vmargin=text_vmargin,
                         text_selected_hmargin=text_selected_hmargin,
@@ -91,6 +91,10 @@ class Button(Label):
                         background_image_path=background_image_path,
                         selected_background_image_path=selected_background_image_path,
                         background_color=background_color,
+                        outline_size_p=outline_size_p,
+                        selected_outline_size_p=selected_outline_size_p,
+                        outline_color=outline_color,
+                        selected_outline_color=selected_outline_color,
                         selected_background_color=selected_background_color,
                         image_scaling_function=image_scaling_function,
                         line_margin_percentage=line_margin_percentage
