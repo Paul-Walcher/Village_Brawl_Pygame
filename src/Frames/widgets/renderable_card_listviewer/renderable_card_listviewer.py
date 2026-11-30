@@ -80,8 +80,15 @@ from Frames.widgets.renderable_card_listviewer.rendering import (
                                                                     renderable_card_listviewer_recalculate_main_list_positions,
                                                                     renderable_card_listviewer_render_list_with_yscroll,
                                                                     renderable_card_listviewer_render_individual_card,
-                                                                    renderable_card_listviewer_render_full_image
+                                                                    renderable_card_listviewer_render_full_image,
+                                                                    renderable_card_listviewer_create_deckname_text,
+                                                                    renderable_card_listviewer_create_decksize_text,
+                                                                    renderable_card_listviewer_create_main_list_state_info_panel,
+                                                                    renderable_card_listviewer_render_main_list_state_info_panel,
+                                                                    renderable_card_listviewer_get_main_list_state_info_panel_page,
+                                                                    renderable_card_listviewer_get_card_subtext
                                                                     )
+from Frames.widgets.renderable_card_listviewer import group_functions
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.group_functions\
@@ -988,122 +995,40 @@ class RenderableCardListviewer(Frame):
 
     def create_deckname_text(self) -> None:
         """
-        Creates self.deckname_rendered_and_positions.
+        Uses renderable_card_listviewer_create_deckname_text
         """
+        renderable_card_listviewer_create_deckname_text(self)
 
-        self.deckname_rendered_and_positions = graphics.render_page_from_chars_color(
-            font=self.palette.font,
-            page=[[(self.shown_group, self.palette.menu_palette.menu_label_text_color)]],
-            frame=self.deckname_frame,
-            text_color=self.palette.menu_palette.menu_label_text_color,
-            centered=True,
-            vertical_centered=True
-        )
-
-    def create_decksize_text(self):
+    def create_decksize_text(self) -> None:
         """
-        Creates self.decksize_rendered_and_positions.
+        Uses renderable_card_listviewer_create_decksize_text
         """
-
-        self.decksize_rendered_and_positions = graphics.render_page_from_chars_color(
-            font=self.palette.font,
-            page=[
-                [("Decksize:", self.palette.menu_palette.menu_label_text_color)],
-                [(str(self.get_shown_group_decksize(
-                )), self.palette.menu_palette.menu_label_text_color)]
-            ],
-            frame=self.decksize_frame,
-            text_color=self.palette.menu_palette.menu_label_text_color,
-            centered=True,
-            vertical_centered=True
-        )
+        renderable_card_listviewer_create_decksize_text(self)
 
     def create_main_list_state_info_panel(self) -> None:
         """
-        Creates the info panel surface and all
-        components necessary.
+        Uses renderable_card_listviewer_create_main_list_state_info_panel
         """
-        mlsip_width: int = int(
-            self.palette.main_list_state_info_panel_width_p * self.main_list_frame.width)
-        mlsip_height: int = int(
-            self.palette.main_list_state_info_panel_height_p * self.main_list_frame.height)
-
-        # getting the position for the info panel
-
-        self.main_list_state_info_panel_frame = pygame.Rect(
-            (self.main_list_frame.x + self.main_list_frame.width - mlsip_width),
-            (self.main_list_frame.y +
-             self.main_list_frame.height - mlsip_height),
-            mlsip_width,
-            mlsip_height
-        )
-
-        self.main_list_state_info_panel_inner_frame = graphics.apply_margins(
-            self.main_list_state_info_panel_frame,
-            self.palette.main_list_state_info_panel_hmargin,
-            self.palette.main_list_state_info_panel_vmargin
-        )
-
-        # creating the surface
-        self.main_list_state_info_panel_surface = pygame.Surface(
-            (mlsip_width, mlsip_height), pygame.SRCALPHA)
-
-        self.main_list_state_info_panel = Label(
-            frame_dim=graphics.position_relative(
-                anchor_rect=self.main_list_state_info_panel_frame,
-                make_relative_rect=self.main_list_state_info_panel_inner_frame
-            ),
-            font=self.palette.font,
-            label_page=self.get_main_list_state_info_panel_page(),
-            background_color=self.palette.main_list_state_info_panel_background_color
-        )
+        renderable_card_listviewer_create_main_list_state_info_panel(self)
 
     def render_main_list_state_info_panel(self, screen: pygame.Surface, x: int, y: int):
         """
-        Renders the info panel.
+        Uses renderable_card_listviewer_render_main_list_state_info_panel
         """
+        renderable_card_listviewer_render_main_list_state_info_panel(self, screen=screen, x=x, y=y)
 
-        self.main_list_state_info_panel_surface.set_alpha(255)
-        self.main_list_state_info_panel_surface.fill(Colors.BLACK)
-
-        pygame.draw.rect(
-            self.main_list_state_info_panel_surface,
-            self.palette.main_list_state_info_panel_outline_color,
-            pygame.Rect(0, 0, self.main_list_state_info_panel_frame.width,
-                        self.main_list_state_info_panel_frame.height)
-        )
-
-        # now drawing the label
-        self.main_list_state_info_panel.render(
-            self.main_list_state_info_panel_surface)
-        self.main_list_state_info_panel_surface.set_alpha(
-            self.palette.main_list_state_info_panel_alpha)
-
-        screen.blit(self.main_list_state_info_panel_surface, (x, y))
 
     def get_main_list_state_info_panel_page(self) -> colored_page_t:
         """
-        Returns the page to be shown
-        for the main list state info panel.
+        Uses renderable_card_listviewer_get_main_list_state_info_panel_page
         """
-
-        # dictionary
-        main_list_state_to_page: dict[id_t, colored_page_t] = {
-
-            MainListState.INFO_STATE: [[("Info State Active", self.palette.info_main_list_state_color)]],
-            MainListState.SELECTION_STATE: [
-                [("Selection State Active", self.palette.select_main_list_state_color)]]
-
-        }
-
-        return main_list_state_to_page[self.main_list_state]
+        return renderable_card_listviewer_get_main_list_state_info_panel_page(self)
 
     def recalculate_main_list_positions(self, keep_current_state: bool = False):
         """
         Uses renderable_card_listviewer_recalculate_main_list_positions.
         """
         renderable_card_listviewer_recalculate_main_list_positions(self, keep_current_state)
-
 
     def render_list_with_yscroll(self) -> None:
         """
@@ -1114,13 +1039,13 @@ class RenderableCardListviewer(Frame):
 
 
     def render_individual_card(
-        self,
-        cy: int,
-        id_index: int,
-        main_list_cards_idx: int,
-        img_rect: pygame.Rect,
-        text_rect: pygame.Rect
-    ) -> None:
+                                self,
+                                cy: int,
+                                id_index: int,
+                                main_list_cards_idx: int,
+                                img_rect: pygame.Rect,
+                                text_rect: pygame.Rect
+                                ) -> None:
         """
         Uses renderable_card_listviewer_render_individual_card.
         """
@@ -1142,24 +1067,24 @@ class RenderableCardListviewer(Frame):
 
 
     def get_card_subtext(
-        self,
-        y_position: int,
-        id_index: int,
-        main_list_index: int,
-        img_rect: pygame.Rect,
-        text_rect: pygame.Rect
-    ) -> str:
+                        self,
+                        y_position: int,
+                        id_index: int,
+                        main_list_index: int,
+                        img_rect: pygame.Rect,
+                        text_rect: pygame.Rect
+                        ) -> str:
         """
-        Returns the appropriate subtext for the
-        current main list viewstate.
-        Returning None means no subtext is rendered.
+        Uses renderable_card_listviewer_get_card_subtext
         """
-        if self.main_list_view_state == SHOW_EACH_CARD:
-            return None
-        elif self.main_list_view_state == SHOW_WITH_AMOUNT:
-            # returns the amount
-            amount: int = self.main_list_cards[main_list_index][1]
-            return f"x{amount}"
+        return renderable_card_listviewer_get_card_subtext(
+                                                            self,
+                                                            y_position=y_position,
+                                                            id_index=id_index,
+                                                            main_list_index=main_list_index,
+                                                            img_rect=img_rect,
+                                                            text_rect=text_rect
+                                                            )
 
     # ==================================
     # GROUP ACTIONS
@@ -1167,63 +1092,44 @@ class RenderableCardListviewer(Frame):
 
     def reload_current_group(self, keep_current_state: bool = False) -> None:
         """
-        Does all rerendering needed after
-        changing the current group,
-        or anything in the current group.
+        Uses group_functions.reload_current_group
         """
-
-        self.create_deckname_text()
-        self.create_decksize_text()
-        self.recalculate_main_list_positions(
-            keep_current_state=keep_current_state)
-
-        self.raise_prerender_flag()
+        group_functions.reload_current_group(self, keep_current_state=keep_current_state)
 
     def get_shown_group_decksize(self) -> int:
         """
-        Returns the number of cards in the currently shown group.
+        Uses group_functions.get_shown_group_decksize
         """
-        return sum(Cardgroup.cardlist(self.groups[self.shown_group]).values())
+        return group_functions.get_shown_group_decksize(self)
 
     def add_group(
-        self,
-        groupname: str,
-        cardlist: cardlist_t = None,
-        is_mutable: bool = True,
-        is_copylist: bool = False,
-        is_renamable: bool = True,
+                    self,
+                    groupname: str,
+                    cardlist: cardlist_t = None,
+                    is_mutable: bool = True,
+                    is_copylist: bool = False,
+                    is_renamable: bool = True,
 
-        max_cards_selected: int = INFINITE,
-        max_size: int = INFINITE
+                    max_cards_selected: int = INFINITE,
+                    max_size: int = INFINITE
 
-    ) -> bool:
+                    ) -> bool:
         """
+        Uses group_functions.add_group
+
         This creates a mew group with the given variables.
         Returns True on success, False on failure.
         """
-
-        if not groupname or groupname in list(self.groups.keys()):
-            return False
-
-        if len(self.groups) - 1 >= self.max_group_number:
-            # create info
-            self.fading_info_text_frame.set_info_text(RenderableCardListviewer.MAX_GROUP_NUMBER_REACHED_INFO_TEXT)
-
-        if cardlist is None:
-            cardlist = {}
-
-        group: group_t = Cardgroup.create_group(
-            cardlist=cardlist,
-            is_copylist=is_copylist,
-            is_mutable=is_mutable,
-            is_renamable=is_renamable,
-            max_cards_selected=max_cards_selected,
-            max_size=max_size
-        )
-
-        self.groups[groupname] = group
-
-        return True
+        return group_functions.add_group(
+                                            self,
+                                            groupname=groupname,
+                                            cardlist=cardlist,
+                                            is_mutable=is_mutable,
+                                            is_copylist=is_copylist,
+                                            is_renamable=is_renamable,
+                                            max_cards_selected=max_cards_selected,
+                                            max_size=max_size
+                                            )
 
     # ==================================
     # INFO TEXT ACTIONS

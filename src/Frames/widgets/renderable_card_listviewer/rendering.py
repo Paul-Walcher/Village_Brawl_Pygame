@@ -20,6 +20,7 @@ from Frames.widgets.fading_info_text_frame import (
                                                     FadingInfoText,
                                                     FadingInfoTextFrame
                                                     )
+from Frames.widgets.label import Label
 
 from Frames.widgets.renderable_card_listviewer.constants import *
 from Frames.widgets.renderable_card_listviewer.states import *
@@ -906,3 +907,134 @@ def renderable_card_listviewer_render_full_image(rclv: RenderableCardListviewer,
 
     rclv.full_image_surface.fill((*Colors.BLACK, 200))
     rclv.full_image_surface.blit(cimage, cpos)
+
+def renderable_card_listviewer_create_deckname_text(rclv: RenderableCardListviewer) -> None:
+    """
+    Creates rclv.deckname_rendered_and_positions.
+    """
+
+    rclv.deckname_rendered_and_positions = graphics.render_page_from_chars_color(
+        font=rclv.palette.font,
+        page=[[(rclv.shown_group, rclv.palette.menu_palette.menu_label_text_color)]],
+        frame=rclv.deckname_frame,
+        text_color=rclv.palette.menu_palette.menu_label_text_color,
+        centered=True,
+        vertical_centered=True
+    )
+
+def renderable_card_listviewer_create_decksize_text(rclv: RenderableCardListviewer) -> None:
+    """
+    Creates rclv.decksize_rendered_and_positions.
+    """
+
+    rclv.decksize_rendered_and_positions = graphics.render_page_from_chars_color(
+        font=rclv.palette.font,
+        page=[
+            [("Decksize:", rclv.palette.menu_palette.menu_label_text_color)],
+            [(str(rclv.get_shown_group_decksize(
+            )), rclv.palette.menu_palette.menu_label_text_color)]
+        ],
+        frame=rclv.decksize_frame,
+        text_color=rclv.palette.menu_palette.menu_label_text_color,
+        centered=True,
+        vertical_centered=True
+    )
+
+def renderable_card_listviewer_create_main_list_state_info_panel(rclv: RenderableCardListviewer) -> None:
+    """
+    Creates the info panel surface and all
+    components necessary.
+    """
+    mlsip_width: int = int(
+        rclv.palette.main_list_state_info_panel_width_p * rclv.main_list_frame.width)
+    mlsip_height: int = int(
+        rclv.palette.main_list_state_info_panel_height_p * rclv.main_list_frame.height)
+
+    # getting the position for the info panel
+
+    rclv.main_list_state_info_panel_frame = pygame.Rect(
+        (rclv.main_list_frame.x + rclv.main_list_frame.width - mlsip_width),
+        (rclv.main_list_frame.y +
+         rclv.main_list_frame.height - mlsip_height),
+        mlsip_width,
+        mlsip_height
+    )
+
+    rclv.main_list_state_info_panel_inner_frame = graphics.apply_margins(
+        rclv.main_list_state_info_panel_frame,
+        rclv.palette.main_list_state_info_panel_hmargin,
+        rclv.palette.main_list_state_info_panel_vmargin
+    )
+
+    # creating the surface
+    rclv.main_list_state_info_panel_surface = pygame.Surface(
+        (mlsip_width, mlsip_height), pygame.SRCALPHA)
+
+    rclv.main_list_state_info_panel = Label(
+        frame_dim=graphics.position_relative(
+            anchor_rect=rclv.main_list_state_info_panel_frame,
+            make_relative_rect=rclv.main_list_state_info_panel_inner_frame
+        ),
+        font=rclv.palette.font,
+        label_page=rclv.get_main_list_state_info_panel_page(),
+        background_color=rclv.palette.main_list_state_info_panel_background_color
+    )
+
+def renderable_card_listviewer_render_main_list_state_info_panel(rclv: RenderableCardListviewer, screen: pygame.Surface, x: int, y: int):
+    """
+    Renders the info panel.
+    """
+
+    rclv.main_list_state_info_panel_surface.set_alpha(255)
+    rclv.main_list_state_info_panel_surface.fill(Colors.BLACK)
+
+    pygame.draw.rect(
+        rclv.main_list_state_info_panel_surface,
+        rclv.palette.main_list_state_info_panel_outline_color,
+        pygame.Rect(0, 0, rclv.main_list_state_info_panel_frame.width,
+                    rclv.main_list_state_info_panel_frame.height)
+    )
+
+    # now drawing the label
+    rclv.main_list_state_info_panel.render(
+        rclv.main_list_state_info_panel_surface)
+    rclv.main_list_state_info_panel_surface.set_alpha(
+        rclv.palette.main_list_state_info_panel_alpha)
+
+    screen.blit(rclv.main_list_state_info_panel_surface, (x, y))
+
+def renderable_card_listviewer_get_main_list_state_info_panel_page(rclv: RenderableCardListviewer) -> colored_page_t:
+    """
+    Returns the page to be shown
+    for the main list state info panel.
+    """
+
+    # dictionary
+    main_list_state_to_page: dict[id_t, colored_page_t] = {
+
+        MainListState.INFO_STATE: [[("Info State Active", rclv.palette.info_main_list_state_color)]],
+        MainListState.SELECTION_STATE: [
+            [("Selection State Active", rclv.palette.select_main_list_state_color)]]
+
+    }
+
+    return main_list_state_to_page[rclv.main_list_state]
+
+def renderable_card_listviewer_get_card_subtext(
+                                                rclv: RenderableCardListviewer,
+                                                y_position: int,
+                                                id_index: int,
+                                                main_list_index: int,
+                                                img_rect: pygame.Rect,
+                                                text_rect: pygame.Rect
+                                                ) -> str:
+    """
+    Returns the subtext for the given cardinformation.
+    """
+
+    if rclv.main_list_view_state == SHOW_EACH_CARD:
+        return None
+    elif rclv.main_list_view_state == SHOW_WITH_AMOUNT:
+        # returns the amount
+        amount: int = rclv.main_list_cards[main_list_index][1]
+        return f"x{amount}"
