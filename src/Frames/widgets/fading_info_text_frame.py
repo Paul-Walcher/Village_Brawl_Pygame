@@ -82,7 +82,7 @@ class FadingInfoTextFrame(Frame):
                     self,
 
                     #Frame
-                    frame_enum: pygame.Rect,
+                    frame_dim: pygame.Rect,
                     parent_frame: Frame = None,
                     focus_group: str = "",
                     has_focus: bool = True,
@@ -90,15 +90,19 @@ class FadingInfoTextFrame(Frame):
                     #FadingInfoTextFrame
                     font: pygame.font.Font = Fonts.STANDARD_FONT,
                     background_color: color_rgba_t = Colors.rgba(color=Colors.WHITE, alpha=255),
-                    safe_color: color_rgb_t = Colors.BLACK,
+                    safe_color: color_rgb_t = Colors.WHITE,
                     warning_color: color_rgb_t = Colors.YELLOW,
-                    error_color: color_rgb_t = Colors.ERROR,
+                    error_color: color_rgb_t = Colors.RED,
+
+                    info_text_hmargin: float = 0.2,
+                    info_text_vmargin: float = 0.1,
                     outline_size_p: float = 0.025, #outline width
                     outline_color: color_rgba_t = Colors.rgba(color=Colors.BLACK, alpha=255)
                     ):
 
         Frame.__init__(
                         self,
+                        frame_dim=frame_dim,
                         frame_enum=FrameEnums.RENDERABLE_CARDLIST_VIEWER_INFO_TEXT_WIDGET,
                         parent_frame=parent_frame,
                         focus_group=focus_group,
@@ -108,7 +112,9 @@ class FadingInfoTextFrame(Frame):
 
         self.inner_frame_dim: pygame.Rect = None
         """
-        The inner frame dimension, without the outline.
+        The inner frame dimension, without the outline
+        and with the info_text_margins applied.
+        Relative to self.frame_dim.
         """
         self.font: pygame.font.Font = font
         """
@@ -131,6 +137,19 @@ class FadingInfoTextFrame(Frame):
                                             }
         """
         Color used for the severities for the text.
+        """
+
+        #===========================
+        # MARGINS
+        #===========================
+
+        self.info_text_hmargin: float = info_text_hmargin
+        """
+        Horzontal margin for the info text.
+        """
+        self.info_text_vmargin: float = info_text_vmargin
+        """
+        Vertical margin for the info text.
         """
 
         #===========================
@@ -173,7 +192,6 @@ class FadingInfoTextFrame(Frame):
         The stored fading duration in ms.
         """
 
-
         self.rerender()
 
     @override
@@ -192,6 +210,9 @@ class FadingInfoTextFrame(Frame):
                                             self.height - 2 * self.outline_size
                                             )
 
+        self.inner_frame_dim = graphics.apply_margins(self.inner_frame_dim, self.info_text_hmargin, self.info_text_vmargin)
+        self.inner_frame_dim = graphics.position_relative(anchor_rect=self.frame_dim, make_relative_rect=self.inner_frame_dim)
+
         #resetting
         self.alpha = 0
         self.stored_fading_duration = 0
@@ -204,7 +225,6 @@ class FadingInfoTextFrame(Frame):
         """
         @override prerender
         """
-
         if self.info_text_active():
 
             self.surface.fill(self.background_color)
@@ -228,6 +248,7 @@ class FadingInfoTextFrame(Frame):
 
         if (self.info_text_active()):
             self.info_text_tick()
+            self.raise_prerender_flag()
 
         if self.prerender_flag_raised():
             self.prerender()
@@ -277,6 +298,7 @@ class FadingInfoTextFrame(Frame):
                                                                 centered=True,
                                                                 vertical_centered=True
                                                                 )
+        self.alpha = 255
 
         self.clock.start()
 

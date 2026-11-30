@@ -31,10 +31,15 @@ class FadingInfoTextPalette:
                     # info text specifications
                     info_text_hlen_p: float = 0.3,  # horizontal length percentage
                     info_text_vlen_p: float = 0.15,  # vertical length percentage
-                    info_text_surface_alpha: int = 180,
-                    info_text_safe_color: color_rgb_t = None,
-                    info_text_warning_color: color_rgb_t = None,
-                    info_text_error_color: color_rgb_t = None,
+                    background_color: color_rgba_t = Colors.rgba(Colors.BLACK, 255),
+                    safe_color: color_rgb_t = Colors.WHITE,
+                    warning_color: color_rgb_t = Colors.YELLOW,
+                    error_color: color_rgb_t = Colors.RED,
+
+                    info_text_hmargin: float = 0.2,
+                    info_text_vmargin: float = 0.1,
+                    outline_size_p: float = 0.025,
+                    outline_color: color_rgba_t = Colors.rgba(Colors.BLACK, 255)
                     ):
 
         self.info_text_hlen_p: float = info_text_hlen_p
@@ -45,15 +50,35 @@ class FadingInfoTextPalette:
         """
         Height of the info text as a percentage relative to self.height.
         """
-        self.info_text_safe_color: color_rgb_t = info_text_safe_color
+        self.background_color: color_rgba_t = background_color
+        """
+        The info text background color, alpha included.
+        """
+        self.safe_color: color_rgb_t = safe_color
         """
         The standard info text color for the text.
         """
-        self.info_text_warning_color: color_rgb_t = info_text_warning_color
+        self.warning_color: color_rgb_t = warning_color
         """
         The color for the info text for when a warning is displayed.
         """
-        self.info_text_error_color: color_rgb_t = info_text_error_color
+        self.error_color: color_rgb_t = error_color
         """
         The color for the info text for when an error is displayed.
+        """
+        self.info_text_hmargin: float = info_text_hmargin
+        """
+        Inner horizontal margin for the text.
+        """
+        self.info_text_vmargin: float = info_text_vmargin
+        """
+        Inner vertical margin for the text.
+        """
+        self.outline_size_p: float = outline_size_p
+        """
+        Percentage of the outline size relative to min(self.width, self.height).
+        """
+        self.outline_color: color_rgba_t = outline_color
+        """
+        Color of the outline.
         """

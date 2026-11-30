@@ -51,6 +51,11 @@ from Frames.widgets.scrollable_dropdown_menu import (
     scrollable_option_trace_t,
     scrollable_option_trace_element_t
 )
+from Frames.widgets.fading_info_text_frame import (
+                                                    FadingInfoTextSeverity,
+                                                    FadingInfoText,
+                                                    FadingInfoTextFrame
+                                                    )
 
 from Frames.cardinfo_frames.cardinfo_frame import CardinfoFrame
 from Frames.cardinfo_frames.explorer_info_frame import ExplorerInfoFrame
@@ -99,53 +104,62 @@ class RenderableCardListviewer(Frame):
 
 
     # ==================================
-    # INFO TEXT VARIABLES
+    # INFO TEXTS
     # ==================================
 
-    # info text colors
-    INFO_TEXT_STANDARD_COLOR: color_t = Colors.BLACK
-    INFO_TEXT_WARNING_COLOR: color_t = Colors.YELLOW
-    INFO_TEXT_ERROR_COLOR: color_t = Colors.RED
+    STANDARD_INFO_TEXT_FADING_DURATION: float = 5000#ms
 
-    # Fading durations for the info text
-    RENAMING_NOT_POSSIBLE_FADING_DURATION: float = 5000  # ms
-    RENAMING_NOT_POSSIBLE_INFO_PAGE: colored_page_t = graphics.str_to_colored_page(
-        "Renaming for this group is disabled", INFO_TEXT_WARNING_COLOR)
+    RENAMING_NOT_POSSIBLE_INFO_TEXT: FadingInfoText = FadingInfoText(
+                                                                        severity=FadingInfoTextSeverity.WARNING,
+                                                                        page=["Renaming for this group is disabled"],
+                                                                        fading_duration=STANDARD_INFO_TEXT_FADING_DURATION
+                                                                        )
+    DECKNAME_ALREADY_EXISTS_INFO_TEXT: FadingInfoText = FadingInfoText(
+                                                                        severity=FadingInfoTextSeverity.ERROR,
+                                                                        page=["The chosen Group name already exists"],
+                                                                        fading_duration=STANDARD_INFO_TEXT_FADING_DURATION
+                                                                        )
+    MAX_GROUP_NUMBER_REACHED_INFO_TEXT: FadingInfoText = FadingInfoText(
+                                                                        severity=FadingInfoTextSeverity.ERROR,
+                                                                        page=[
+                                                                                "Maximum number of groups reached.",
+                                                                                "Group creation failed."
+                                                                                ],
+                                                                        fading_duration=STANDARD_INFO_TEXT_FADING_DURATION
+                                                                        )
+    GROUP_UNDELETABLE_INFO_TEXT: FadingInfoText = FadingInfoText(
+                                                                        severity=FadingInfoTextSeverity.WARNING,
+                                                                        page=[
+                                                                                "This group cannot",
+                                                                                "be deleted"
+                                                                                ],
+                                                                        fading_duration=STANDARD_INFO_TEXT_FADING_DURATION
+                                                                        )
 
-    # deckname exists error
-    DECKNAME_ALREADY_EXISTS_FADING_DURATION: float = 5000  # ms
-    DECKNAME_ALREADY_EXISTS_INFO_PAGE: colored_page_t = graphics.str_to_colored_page(
-        "The chosen Group name already exists", INFO_TEXT_ERROR_COLOR)
 
-    # max number of groups reached
-    MAX_GROUP_NUMBER_REACHED_FADING_DURATION: float = 5000  # ms
-    MAX_GROUP_NUMBER_REACHED_INFO_PAGE: colored_page_t = [
-        [("Maximum number of groups reached.", INFO_TEXT_ERROR_COLOR)],
-        [("Group creation failed",
-          INFO_TEXT_ERROR_COLOR)]
-    ]
+    GET_CURRENT_ROW_SHOWN_INFO_TEXT: Callable[[int, int], FadingInfoText] = \
+                                                                lambda current_row, max_row:\
+                                                                        FadingInfoText(
+                                                                                        severity=FadingInfoTextSeverity.CUSTOM,
+                                                                                        page=[
+                                                                                                f"{" "*15}Row {current_row}/{max_row}{" "*15}"
+                                                                                                ],
+                                                                        fading_duration=1000,
+                                                                        custom_color=Colors.YELLOW
+                                                                        )
 
-    # group deletion disabled
-    GROUP_UNDELETEABLE_FADING_DURATION: float = 5000  # ms
-    GROUP_UNDELETEABLE_INFO_PAGE: colored_page_t = [
-        [("This group cannot", INFO_TEXT_ERROR_COLOR)],
-        [("be deleted",
-          INFO_TEXT_ERROR_COLOR)]
-    ]
-    # after scrolling
-    CURRENT_ROW_SHOWN_FADING_DURATION: float = 2500  # ms
-    GET_CURRENT_ROW_SHOWN_INFO_PAGE: Callable[[int, int], colored_page_t] = lambda current_row, max_row: \
-        [
-        [(f"{" "*15}Row {current_row}/{max_row}{" "*15}", Colors.YELLOW)]
-    ]
+    GET_MAX_SELECTED_CARDS_REACHED_INFO_TEXT: Callable[[int, int], FadingInfoText] = \
+                                                                lambda currently_selected, max_selected:\
+                                                                        FadingInfoText(
+                                                                                        severity=FadingInfoTextSeverity.WARNING,
+                                                                                        page=[
+                                                                                                "Selecting this card would overstep",
+                                                                                                "the maximum amount of cards selectable.",
+                                                                                                f"{currently_selected}/{max_selected} currently selected."
+                                                                                                ],
+                                                                        fading_duration=STANDARD_INFO_TEXT_FADING_DURATION
+                                                                        )
 
-    MAX_SELECTED_CARDS_REACHED_FADING_DURATION: float = 5000  # ms
-    GET_MAX_SELECTED_CARDS_REACHED_INFO_PAGE: Callable[[int, int], colored_page_t] = lambda currently_selected, max_selected: \
-        [
-        [("Selecting this card would overstep", INFO_TEXT_ERROR_COLOR)],
-        [("the maximum amount of cards selectable.", INFO_TEXT_ERROR_COLOR)],
-        [(f"{currently_selected}/{max_selected} currently selected.")]
-    ]
 
     main_list_state_to_background_color_mapping: dict[id_t, color_r] = {
         MainListState.INFO_STATE: Colors.YELLOW,
@@ -217,6 +231,7 @@ class RenderableCardListviewer(Frame):
             focus_group=focus_group,
             has_focus=has_focus
         )
+
         # ==================================
         # INIT DATA
         # ==================================
@@ -548,30 +563,16 @@ class RenderableCardListviewer(Frame):
         """
 
         # ==================================
-        # INFO FRAME
+        # FADING INFO TEXT FRAME
         # ==================================
 
-        self.info_text_frame: pygame.Rect = None
+        self.fading_info_text_frame_dim: pygame.Rect = None
         """
-        Frame where the info text will be rendered.
+        Frame where the info text frame will be rendered.
         """
-        self.info_text_surface: pygame.Surface = None
+        self.fading_info_text_frame: FadingInfoTextFrame = None
         """
-        Surface for the info text.
-        """
-        self.info_text_rendered: rendered_surface_position_tuples_t = None
-        """
-        The actual rendered info text.
-        """
-        # fadeout time saved
-        self.current_info_text_fadeout_duration: float = 0
-        """
-        The currently saved fadeout duration, since different
-        Info texts could have different fadeout durations.
-        """
-        self.info_text_fading_clock: Clock = Clock()
-        """
-        The clock for calculating the info text fadeout.
+        The fading info text frame.
         """
 
         # ==================================
@@ -981,16 +982,33 @@ class RenderableCardListviewer(Frame):
 
         iheight: int = int(self.height * self.palette.fading_info_text_palette.info_text_vlen_p)
 
-        self.info_text_frame = pygame.Rect(0,
-                                           self.height - iheight,
-                                           int(self.width *
-                                               self.palette.fading_info_text_palette.info_text_hlen_p),
-                                           iheight
-                                           )
+        self.fading_info_text_frame_dim = pygame.Rect(
+                                                        0,
+                                                        self.height - iheight,
+                                                        int(self.width *
+                                                            self.palette.fading_info_text_palette.info_text_hlen_p),
+                                                        iheight
+                                                        )
 
-        self.info_text_surface = pygame.Surface(
-            (self.info_text_frame.width, self.info_text_frame.height), pygame.SRCALPHA)
-        self.info_text_rendered = None
+        self.fading_info_text_frame = FadingInfoTextFrame(
+                                                            frame_dim=self.fading_info_text_frame_dim,
+                                                            parent_frame=self,
+                                                            focus_group=self.focus_group,
+                                                            has_focus=False,
+
+                                                            font=self.palette.font,
+                                                            background_color=self.palette.fading_info_text_palette.background_color,
+
+                                                            safe_color=self.palette.fading_info_text_palette.safe_color,
+                                                            warning_color=self.palette.fading_info_text_palette.warning_color,
+                                                            error_color=self.palette.fading_info_text_palette.error_color,
+
+                                                            info_text_hmargin=self.palette.fading_info_text_palette.info_text_hmargin,
+                                                            info_text_vmargin=self.palette.fading_info_text_palette.info_text_vmargin,
+
+                                                            outline_size_p=self.palette.fading_info_text_palette.outline_size_p,
+                                                            outline_color=self.palette.fading_info_text_palette.outline_color
+                                                            )
 
         """
         FULL FRAME + BORDER FRAME
@@ -1264,12 +1282,7 @@ class RenderableCardListviewer(Frame):
             self.render_main_list_state_info_panel(
                 self.surface, self.main_list_state_info_panel_frame.x, self.main_list_state_info_panel_frame.y)
 
-        if self.info_text_active():
-            self.info_text_surface.fill(Colors.BLACK)
-            for surf, pos in self.info_text_rendered:
-                self.info_text_surface.blit(surf, pos)
-            self.surface.blit(self.info_text_surface,
-                              (self.info_text_frame.x, self.info_text_frame.y))
+        self.fading_info_text_frame.render(self.surface)
 
         if self.state == DROPDOWN_MENU_ACTIVE or\
                 (self.state == ENTER_PRESSED and self.prev_state == DROPDOWN_MENU_ACTIVE):
@@ -1991,11 +2004,7 @@ class RenderableCardListviewer(Frame):
 
         if len(self.groups) - 1 >= self.max_group_number:
             # create info
-            self.print_info_text(
-                text_page=RenderableCardListviewer.MAX_GROUP_NUMBER_REACHED_INFO_PAGE,
-                text_color=RenderableCardListviewer.INFO_TEXT_ERROR_COLOR,
-                fade_duration=RenderableCardListviewer.MAX_GROUP_NUMBER_REACHED_FADING_DURATION
-            )
+            self.fading_info_text_frame.set_info_text(RenderableCardListviewer.MAX_GROUP_NUMBER_REACHED_INFO_TEXT)
 
         if cardlist is None:
             cardlist = {}
@@ -2022,46 +2031,8 @@ class RenderableCardListviewer(Frame):
         """
         If the info text is currently active or not.
         """
-        return (self.info_text_rendered is not None)
+        return self.fading_info_text_frame.info_text_active()
 
-    def print_info_text(
-        self,
-        text_page: colored_page_t,
-        text_color: color_t,
-        fade_duration: float
-    ) -> None:
-        """
-        Creates an Info text with text_page
-        as text, text_color as backup color,
-        and fade_duration as the duration this info text stays on screen.
-        """
-        # text needs to be a colored page
-        self.info_text_rendered = graphics.render_page_from_chars_color(
-            self.palette.font,
-            text_page,
-            pygame.Rect(0, 0, self.info_text_frame.width,
-                        self.info_text_frame.height),
-            text_color=text_color,
-            centered=True,
-            vertical_centered=True
-        )
-
-        self.current_info_text_fadeout_duration = fade_duration
-        self.info_text_fading_clock.start()
-
-    def info_text_tick(self) -> None:
-        """
-        Handles the info text updates.
-        """
-
-        percentage = self.info_text_fading_clock.elapsed(
-        ) / self.current_info_text_fadeout_duration
-
-        if percentage >= 1.0:
-            self.info_text_rendered = None
-        else:
-            fade = int((1.0 - percentage) * 255)
-            self.info_text_surface.set_alpha(fade)
 
     # ==================================
     # DROPDOWN MENU ACTIONS
@@ -2239,11 +2210,7 @@ class RenderableCardListviewer(Frame):
                         self.initialize_group_deletion(group_to_delete=dgroup)
                     else:
 
-                        self.print_info_text(
-                            text_page=RenderableCardListviewer.GROUP_UNDELETEABLE_INFO_PAGE,
-                            text_color=RenderableCardListviewer.INFO_TEXT_ERROR_COLOR,
-                            fade_duration=RenderableCardListviewer.GROUP_UNDELETEABLE_FADING_DURATION
-                        )
+                        self.fading_info_text_frame.set_info_text(RenderableCardListviewer.GROUP_UNDELETABLE_INFO_TEXT)
 
                 elif full_trace[0] == MENU_OPTIONS.IMPORT_GROUP_OPTION_KEY:
 
@@ -2379,14 +2346,13 @@ class RenderableCardListviewer(Frame):
         if self.exit_flag_raised():
             return None
 
+        self.fading_info_text_frame.tick()
+
         if self.is_focused():
 
             """
             INFO TEXT
             """
-
-            if self.info_text_active():
-                self.info_text_tick()
 
             """
             DROPDOWN MENU
@@ -2501,11 +2467,8 @@ class RenderableCardListviewer(Frame):
 
                     if not text or text in list(self.groups.keys()):
 
-                        self.print_info_text(
-                            text_page=RenderableCardListviewer.DECKNAME_ALREADY_EXISTS_INFO_PAGE,
-                            text_color=RenderableCardListviewer.INFO_TEXT_ERROR_COLOR,
-                            fade_duration=RenderableCardListviewer.DECKNAME_ALREADY_EXISTS_ERROR_FADING_DURATION
-                        )
+                        self.fading_info_text_frame.set_info_text(RenderableCardListviewer.DECKNAME_ALREADY_EXISTS_INFO_TEXT)
+
 
                         self.focused_text_input_subframe.reset_exit_flag()
                         self.focused_text_input_subframe.reset_exit_type()
@@ -2744,12 +2707,8 @@ class RenderableCardListviewer(Frame):
                 current_row: int = self.selected_card_index // self.palette.cards_per_line
                 max_rows: int = len(self.main_list_cards_rects)
 
-                self.print_info_text(
-                    text_page=RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_PAGE(
-                        current_row+1, max_rows),
-                    text_color=Colors.YELLOW,
-                    fade_duration=RenderableCardListviewer.CURRENT_ROW_SHOWN_FADING_DURATION
-                )
+                self.fading_info_text_frame.set_info_text(RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
+
 
         elif self.state == DROPDOWN_MENU_ACTIVE:
             self.dropdown_menu.move_up()
@@ -2797,12 +2756,8 @@ class RenderableCardListviewer(Frame):
                 current_row: int = self.selected_card_index // self.palette.cards_per_line
                 max_rows: int = len(self.main_list_cards_rects)
 
-                self.print_info_text(
-                    text_page=RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_PAGE(
-                        current_row+1, max_rows),
-                    text_color=Colors.YELLOW,
-                    fade_duration=RenderableCardListviewer.CURRENT_ROW_SHOWN_FADING_DURATION
-                )
+                self.fading_info_text_frame.set_info_text(RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
+
             elif (self.selected_card_index + self.palette.cards_per_line) not in [x[1] for x in self.rendered_card_previews]:
 
                 self.state = MOVING_ONE_ROW_DOWN
@@ -2813,12 +2768,7 @@ class RenderableCardListviewer(Frame):
                 current_row: int = self.selected_card_index // self.palette.cards_per_line
                 max_rows: int = len(self.main_list_cards_rects)
 
-                self.print_info_text(
-                    text_page=RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_PAGE(
-                        current_row+1, max_rows),
-                    text_color=Colors.YELLOW,
-                    fade_duration=RenderableCardListviewer.CURRENT_ROW_SHOWN_FADING_DURATION
-                )
+                self.fading_info_text_frame.set_info_text(RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
 
         elif self.state == DROPDOWN_MENU_ACTIVE:
             self.dropdown_menu.move_down()
@@ -2832,11 +2782,7 @@ class RenderableCardListviewer(Frame):
                 self.initialize_deckname_selected_animation()
             else:
 
-                self.print_info_text(
-                    text_page=RenderableCardListviewer.RENAMING_NOT_POSSIBLE_INFO_PAGE,
-                    text_color=RenderableCardListviewer.INFO_TEXT_WARNING_COLOR,
-                    fade_duration=RenderableCardListviewer.RENAMING_NOT_POSSIBLE_FADING_DURATION
-                )
+                self.fading_info_text_frame.set_info_text(RenderableCardListviewer.RENAMING_NOT_POSSIBLE_INFO_TEXT)
 
         elif self.state == MENU_BUTTON_FOCUSED:
             self.state = MENU_BUTTON_SELECTED_ANIMATION
@@ -2934,12 +2880,7 @@ class RenderableCardListviewer(Frame):
         current_row: int = self.selected_card_index // self.palette.cards_per_line
         max_rows: int = len(self.main_list_cards_rects)
 
-        self.print_info_text(
-            text_page=RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_PAGE(
-                current_row+1, max_rows),
-            text_color=Colors.YELLOW,
-            fade_duration=RenderableCardListviewer.CURRENT_ROW_SHOWN_FADING_DURATION
-        )
+        self.fading_info_text_frame.set_info_text(RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
 
         self.state = MAIN_LIST_FOCUSED
 
@@ -2978,12 +2919,7 @@ class RenderableCardListviewer(Frame):
         current_row: int = self.selected_card_index // self.palette.cards_per_line
         max_rows: int = len(self.main_list_cards_rects)
 
-        self.print_info_text(
-            text_page=RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_PAGE(
-                current_row+1, max_rows),
-            text_color=Colors.YELLOW,
-            fade_duration=RenderableCardListviewer.CURRENT_ROW_SHOWN_FADING_DURATION
-        )
+        self.fading_info_text_frame.set_info_text(RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
 
         self.state = MAIN_LIST_FOCUSED
 
@@ -3016,12 +2952,7 @@ class RenderableCardListviewer(Frame):
         current_row: int = self.selected_card_index // self.palette.cards_per_line
         max_rows: int = len(self.main_list_cards_rects)
 
-        self.print_info_text(
-            text_page=RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_PAGE(
-                current_row+1, max_rows),
-            text_color=Colors.YELLOW,
-            fade_duration=RenderableCardListviewer.CURRENT_ROW_SHOWN_FADING_DURATION
-        )
+        self.fading_info_text_frame.set_info_text(RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
 
         self.state = MAIN_LIST_FOCUSED
 
@@ -3163,11 +3094,7 @@ class RenderableCardListviewer(Frame):
             if not text\
                     or text in list(self.groups.keys()):
 
-                self.print_info_text(
-                    text_page=RenderableCardListviewer.DECKNAME_ALREADY_EXISTS_INFO_PAGE,
-                    text_color=RenderableCardListviewer.INFO_TEXT_ERROR_COLOR,
-                    fade_duration=RenderableCardListviewer.DECKNAME_ALREADY_EXISTS_FADING_DURATION
-                )
+                self.fading_info_text_frame.set_info_text(RenderableCardListviewer.DECKNAME_ALREADY_EXISTS_INFO_TEXT)
 
                 self.focused_text_input_subframe.reset_exit_flag()
                 self.focused_text_input_subframe.reset_exit_type()
@@ -3625,12 +3552,7 @@ class RenderableCardListviewer(Frame):
 
             if (current_amount + amount) > max_selected:
 
-                self.print_info_text(
-                    text_page=RenderableCardListviewer.GET_MAX_SELECTED_CARDS_REACHED_INFO_PAGE(
-                        current_amount, max_selected),
-                    text_color=RenderableCardListviewer.INFO_TEXT_ERROR_COLOR,
-                    fade_duration=RenderableCardListviewer.MAX_SELECTED_CARDS_REACHED_FADING_DURATION
-                )
+                self.fading_info_text_frame.set_info_text(RenderableCardListviewer.GET_MAX_SELECTED_CARDS_REACHED_INFO_TEXT(current_amount, max_selected))
             else:
 
                 # select all
