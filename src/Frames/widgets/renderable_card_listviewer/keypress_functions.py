@@ -87,7 +87,7 @@ def up_pressed(rclv: RenderableCardListviewer):
             rclv.palette.rowscrolling_duration = rclv.rowscroll_copy
         # check for going off, and if the index is in rendered rows
         if rclv.selected_card_index < rclv.palette.cards_per_line:
-            if not rclv.card_moving_active:
+            if not rclv.card_moving_active and not rclv.searching_active:
                 rclv.state = MENU_BUTTON_FOCUSED
         elif (rclv.selected_card_index - rclv.palette.cards_per_line) not in [x[1] for x in rclv.rendered_card_previews]:
             rclv.state = MOVING_ONE_ROW_UP

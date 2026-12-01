@@ -15,12 +15,18 @@ from constants import (
 import graphics
 from cardgroup import Cardgroup
 from bisect import bisect_left, bisect_right
+
+from templates.renderable_cardinfo import Renderable_CardInfo
+from templates.playset_entity import PlaysetEntity
+from templates.tag_template import Tag_Template
+
 from Frames.widgets.fading_info_text_frame import (
                                                     FadingInfoTextSeverity,
                                                     FadingInfoText,
                                                     FadingInfoTextFrame
                                                     )
 from Frames.widgets.label import Label
+from Frames.widgets.text_input import TextInput
 
 from Frames.widgets.renderable_card_listviewer.constants import *
 from Frames.widgets.renderable_card_listviewer.states import *
@@ -30,7 +36,8 @@ if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.renderable_card_listviewer import RenderableCardListviewer
     from cardgroup import (
                             cardlist_t,
-                            cardorder_t
+                            cardorder_t,
+                            group_t
                             )
 
 def renderable_card_listviewer_rerender(rclv: RenderableCardListviewer) -> None:
@@ -46,6 +53,30 @@ def renderable_card_listviewer_rerender(rclv: RenderableCardListviewer) -> None:
     rclv.main_list_state = MainListState.INFO_STATE
     # resetting selection indices
     rclv.selection_state_selected_indices = {}
+
+    rclv.searching_active = False
+    #now we fill the mappings for the search
+    rclv.playset_entity_to_cinfo = {}
+    rclv.tag_to_playset_entities = {}
+
+    for groupname in rclv.groups:
+
+        gclist: cardlist_t = Cardgroup.cardlist(rclv.groups[groupname])
+
+        for ple in gclist.keys():
+
+
+            if ple not in rclv.playset_entity_to_cinfo:
+                rclv.playset_entity_to_cinfo[ple] = ple.info()
+
+            for tag in rclv.playset_entity_to_cinfo[ple].tags:
+
+                ttype: Type[Tag_Template] = type(tag)
+
+                if ttype not in rclv.tag_to_playset_entities:
+                    rclv.tag_to_playset_entities[ttype] = set()
+
+                rclv.tag_to_playset_entities[ttype].add(ple)
 
     """
     INFO TEXT
@@ -305,49 +336,50 @@ def renderable_card_listviewer_prerender(rclv: RenderableCardListviewer) -> None
     for rect, color in rclv.border_lines:
         pygame.draw.rect(rclv.surface, color, rect)
 
-    if rclv.state == MENU_BUTTON_FOCUSED:
-        rclv.menu_label_highlighted_surface = pygame.Surface(
-            (rclv.menu_button_frame.width, rclv.menu_button_frame.height), pygame.SRCALPHA)
-        rclv.menu_label_highlighted_surface.fill(
-            (*rclv.palette.menu_palette.menu_label_highlighted_color, rclv.palette.menu_palette.menu_label_highlighted_alpha))
-        rclv.menu_label_surface.blit(
-            rclv.menu_label_highlighted_surface, (rclv.menu_button_frame.x, rclv.menu_button_frame.y))
-    elif rclv.state == MENU_DECKNAME_FOCUSED:
-        rclv.menu_label_highlighted_surface = pygame.Surface(
-            (rclv.deckname_frame.width, rclv.deckname_frame.height), pygame.SRCALPHA)
-        rclv.menu_label_highlighted_surface.fill(
-            (*rclv.palette.menu_palette.menu_label_highlighted_color, rclv.palette.menu_palette.menu_label_highlighted_alpha))
-        rclv.menu_label_surface.blit(
-            rclv.menu_label_highlighted_surface, (rclv.deckname_frame.x, rclv.deckname_frame.y))
-    elif rclv.state == MENU_DECKSIZE_FOCUSED:
-        rclv.menu_label_highlighted_surface = pygame.Surface(
-            (rclv.decksize_frame.width, rclv.decksize_frame.height), pygame.SRCALPHA)
-        rclv.menu_label_highlighted_surface.fill(
-            (*rclv.palette.menu_palette.menu_label_highlighted_color, rclv.palette.menu_palette.menu_label_highlighted_alpha))
-        rclv.menu_label_surface.blit(
-            rclv.menu_label_highlighted_surface, (rclv.decksize_frame.x, rclv.decksize_frame.y))
-    # widgets
-    # button
-    button_img = (rclv.menu_button_focused_image_rendered if rclv.state in
+    if not rclv.searching_active:
+        if rclv.state == MENU_BUTTON_FOCUSED:
+            rclv.menu_label_highlighted_surface = pygame.Surface(
+                (rclv.menu_button_frame.width, rclv.menu_button_frame.height), pygame.SRCALPHA)
+            rclv.menu_label_highlighted_surface.fill(
+                (*rclv.palette.menu_palette.menu_label_highlighted_color, rclv.palette.menu_palette.menu_label_highlighted_alpha))
+            rclv.menu_label_surface.blit(
+                rclv.menu_label_highlighted_surface, (rclv.menu_button_frame.x, rclv.menu_button_frame.y))
+        elif rclv.state == MENU_DECKNAME_FOCUSED:
+            rclv.menu_label_highlighted_surface = pygame.Surface(
+                (rclv.deckname_frame.width, rclv.deckname_frame.height), pygame.SRCALPHA)
+            rclv.menu_label_highlighted_surface.fill(
+                (*rclv.palette.menu_palette.menu_label_highlighted_color, rclv.palette.menu_palette.menu_label_highlighted_alpha))
+            rclv.menu_label_surface.blit(
+                rclv.menu_label_highlighted_surface, (rclv.deckname_frame.x, rclv.deckname_frame.y))
+        elif rclv.state == MENU_DECKSIZE_FOCUSED:
+            rclv.menu_label_highlighted_surface = pygame.Surface(
+                (rclv.decksize_frame.width, rclv.decksize_frame.height), pygame.SRCALPHA)
+            rclv.menu_label_highlighted_surface.fill(
+                (*rclv.palette.menu_palette.menu_label_highlighted_color, rclv.palette.menu_palette.menu_label_highlighted_alpha))
+            rclv.menu_label_surface.blit(
+                rclv.menu_label_highlighted_surface, (rclv.decksize_frame.x, rclv.decksize_frame.y))
+        # widgets
+        # button
+        button_img = (rclv.menu_button_focused_image_rendered if rclv.state in
 
-                  [MENU_BUTTON_FOCUSED,
-                   MENU_BUTTON_SELECTED_ANIMATION]
+                      [MENU_BUTTON_FOCUSED,
+                       MENU_BUTTON_SELECTED_ANIMATION]
 
-                  else rclv.menu_button_unfocused_image_rendered)
+                      else rclv.menu_button_unfocused_image_rendered)
 
-    button_pos = (rclv.menu_button_focused_image_rendered_pos if rclv.state in
+        button_pos = (rclv.menu_button_focused_image_rendered_pos if rclv.state in
 
-                  [MENU_BUTTON_FOCUSED,
-                   MENU_BUTTON_SELECTED_ANIMATION]
+                      [MENU_BUTTON_FOCUSED,
+                       MENU_BUTTON_SELECTED_ANIMATION]
 
-                  else rclv.menu_button_unfocused_image_rendered_pos)
+                      else rclv.menu_button_unfocused_image_rendered_pos)
 
-    rclv.menu_label_surface.blit(button_img, button_pos)
-    # deckname
-    for surf, pos in rclv.deckname_rendered_and_positions:
-        rclv.menu_label_surface.blit(surf, pos)
-    for surf, pos in rclv.decksize_rendered_and_positions:
-        rclv.menu_label_surface.blit(surf, pos)
+        rclv.menu_label_surface.blit(button_img, button_pos)
+        # deckname
+        for surf, pos in rclv.deckname_rendered_and_positions:
+            rclv.menu_label_surface.blit(surf, pos)
+        for surf, pos in rclv.decksize_rendered_and_positions:
+            rclv.menu_label_surface.blit(surf, pos)
 
     # bliting the widgets onto the label
     rclv.surface.blit(rclv.menu_label_surface, rclv.menu_label_surface_pos)
@@ -1055,3 +1087,8 @@ def renderable_card_listviewer_get_card_subtext(
         # returns the amount
         amount: int = rclv.main_list_cards[main_list_index][1]
         return f"x{amount}"
+
+def create_searching_widgets(rclv: RenderableCardListviewer) -> None:
+    """
+    Creates the widgets used for searching.
+    """

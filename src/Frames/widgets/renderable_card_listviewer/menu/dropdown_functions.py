@@ -62,6 +62,10 @@ def create_dropdown_menu_dict(rclv: RenderableCardListviewer) -> scrollable_tupl
             importing_group_dict[ScrollableDropdownMenu.N_OPTIONS_SHOWN_KEY] = MENU_OPTIONS.IMPORT_GROUP_OPTIONS_SHOWN_AMOUNT
             mdict[MENU_OPTIONS.IMPORT_GROUP_OPTION_KEY] = importing_group_dict
 
+    if rclv.group_feature_state.group_searching_enabled:
+
+        mdict[MENU_OPTIONS.START_SEARCH_KEY] = None
+
     if rclv.group_feature_state.group_creation_enabled:
 
         mdict[MENU_OPTIONS.CREATE_GROUP_OPTION_KEY] = None
@@ -205,6 +209,10 @@ def handle_dropdown_menu_selection(rclv: RenderableCardListviewer, event: pygame
 
                 rclv.group_import_tuple = (rclv.shown_group, selection[0])
                 rclv.initialize_group_importing()
+
+            elif full_trace[0] == MENU_OPTIONS.START_SEARCH_KEY:
+
+                rclv.initialize_searching()
 
             elif full_trace[0] == MENU_OPTIONS.MAIN_LIST_STATE_INFO_PANEL_KEY:
 

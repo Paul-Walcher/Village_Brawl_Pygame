@@ -52,12 +52,15 @@ CARDINFO_SLIDING_IN: id_t = R_ID()  # the cardinfo is currently sliding in
 CARDINFO_SHOWN: id_t = R_ID()  # in this state, the cardinfo is shown
 CARDINFO_SLIDING_OUT: id_t = R_ID()  # the cardinfo is sliding out.
 
+SEARCHING_ACTIVE: id_t = R_ID()
+
 # ==================================
 # VIEW STATES
 # ==================================
 
 SHOW_WITH_AMOUNT: id_t = R_ID()
 SHOW_EACH_CARD: id_t = R_ID()
+SHOW_SEARCH: id_t = R_ID()
 
 # ==================================
 # MAIN LIST ACTION STATES

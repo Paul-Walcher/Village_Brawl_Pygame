@@ -33,6 +33,7 @@ from event_queue_manager import Event
 from copy import deepcopy
 from templates.renderable_cardinfo import Renderable_CardInfo
 from templates.playset_entity import PlaysetEntity
+from templates.tag_template import Tag_Template
 
 from cardgroup import Cardgroup, group_t, group_dict_t, cardlist_t, cardorder_t
 
@@ -89,6 +90,7 @@ from Frames.widgets.renderable_card_listviewer.rendering import (
                                                                     renderable_card_listviewer_get_card_subtext,
                                                                     renderable_card_listviewer_prerender_full_image
                                                                     )
+from Frames.widgets.renderable_card_listviewer import rendering
 from Frames.widgets.renderable_card_listviewer import group_functions
 from Frames.widgets.renderable_card_listviewer.menu import dropdown_functions
 from Frames.widgets.renderable_card_listviewer import tick_function
@@ -97,6 +99,7 @@ from Frames.widgets.renderable_card_listviewer import animation_functions
 from Frames.widgets.renderable_card_listviewer import card_moving_functions
 from Frames.widgets.renderable_card_listviewer import card_selection_functions
 from Frames.widgets.renderable_card_listviewer import card_importing_functions
+from Frames.widgets.renderable_card_listviewer import card_searching_functions
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.group_functions\
@@ -113,8 +116,6 @@ if TYPE_CHECKING:
 # 1.) Create detection and state for long enter pressed | DONE
 # 2.) Create Card animation when card clicked | DONE
 # --------------------------------------------------------------
-# 3.) Create Info shown frame when card clicked
-# 4.) Add Card state to main list (preview, normal)
 # 5.) Create card amount increase/decrease when card selected via long enter pressed
 # 6.) Create search menu
 
@@ -765,6 +766,35 @@ class RenderableCardListviewer(Frame):
         """
         If fastscroll is enabled self.palette.fastscroll_duration will be used instead
         of self.rowscroll_duration.
+        """
+
+        # ==================================
+        # SEARCHING VARIABLES
+        # ==================================
+
+        self.playset_entity_to_cinfo: dict[ Type[PlaysetEntity], Renderable_CardInfo ] = {}
+        """
+        Maps the playset entities of all groups to their infos.
+        """
+        self.tag_to_playset_entities: dict[ Type[Tag_Template], set[Type[PlaysetEntity]] ] = {}
+        """
+        Maps for each tag all its playset entities.
+        """
+        self.main_list_cards_search_copy: list[tuple[Type[PlaysetEntity], int]] = None
+        """
+        A copy of the main list cards used for searching.
+        """
+        self.searching_text_input: TextInput = None
+        """
+        Textinput used for searching.
+        """
+        self.searching_description_text: rendered_surface_position_tuples_t = None
+        """
+        The text with the description text for searching.
+        """
+        self.searching_active: bool = False
+        """
+        If searching is active or not.
         """
 
         # ==================================
@@ -1583,6 +1613,27 @@ class RenderableCardListviewer(Frame):
         """
         card_importing_functions.trigger_group_importing(self)
 
+
+    # ==================================
+    # GROUP SEARCHING
+    # ==================================
+
+    def initialize_searching(self) -> None:
+        """
+        Uses card_searching_functions.initialize_searching.
+
+        This initializes the searching functionality.
+        """
+        card_searching_functions.initialize_searching(self)
+
+    def create_searching_widgets(self) -> None:
+        """
+        Uses rendering.create_searching_widgets
+
+        This creates the textinput as well as the text shown for
+        searching.
+        """
+        rendering.create_searching_widgets(self)
 
     # ==================================
     # GROUP DELETION

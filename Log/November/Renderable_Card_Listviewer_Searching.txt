@@ -36,6 +36,13 @@ self.playset_entity_to_cinfo: dict[ Type[PlaysetEntities], Renderable_Cardinfo ]
 self.tag_to_playset_entities: dict[ Type[Tag_Template],  set[Type[PlaysetEntity]] = None
 #will be constructed in rerender
 #this maps
+self.currently_searched_group: str = None
+#the group that is currently being used in the search
+search_textinput: TextInput = None
+#the search textinput, shown instead of the menu.
+search_text: renderable_surface_position_tuples = None
+#the text for the search bar
+
 
 
 rerender():
@@ -59,3 +66,53 @@ for (pe_type, amount) in full_cardlist.items():
 						self.tag_to_playset_entities[tag] = set()
 
 				self.tag_to_playset_entities[tag].add(pe_type)
+
+
+
+initialize_search:
+------------------
+
+self.create_searching_widgets() #creates textinput and search text
+
+self.currently_searched_group = self.shown_group
+
+#adding the search group
+searchgroup: group_t = Cardgroup.create_group(
+						cardlist={}, #empty
+						cardorder={}, #also empty
+						is_copylist=False,
+						is_mutable=True,
+						is_renamable=False,
+						is_deletable=True,
+						max_cards_selected=INFINITE
+						max_size=INFINITE
+						)
+
+
+self.groups[SEARCHGROUP_KEY] = searchgroup
+self.shown_group = SEARCHGROUP_KEY
+
+self.state = SEARCHING
+self.main_list_view_state = SEARCHVIEW
+self.reload_current_group(keep=False)
+
+
+finalize_search:
+----------------
+
+del self.groups[SEARCHGROUP_KEY]
+self.state = MAIN_LIST_FOCUSED
+self.main_list_view_state = SHOW_EACH_CARD
+self.reload_current_group(keep=False)
+
+
+
+TODO:
+
+Selection while searching
+
+Info while searching
+
+
+
+
