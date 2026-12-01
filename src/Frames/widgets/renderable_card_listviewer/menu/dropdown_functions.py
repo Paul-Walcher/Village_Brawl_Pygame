@@ -8,6 +8,7 @@ import pygame
 
 from constants import Colors
 
+from cardgroup import Cardgroup
 from Frames.widgets.scrollable_dropdown_menu import ScrollableDropdownMenu
 
 from Frames.widgets.renderable_card_listviewer.states import *
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
                                                             scrollable_tuple_options_t,
                                                             scrollable_dropdown_options_t
                                                         )
+    from cardgroup import (group_t, cardorder_t, cardlist_t)
 
 
 def create_dropdown_menu_dict(rclv: RenderableCardListviewer) -> scrollable_tuple_options_t:

@@ -19,7 +19,7 @@ from Frames.cardinfo_frames import (
                                         ExplorerInfoFrame,
                                         map_cardinfo_to_info_frame
                                     )
-
+from Frames.widgets.renderable_card_listviewer.constants import *
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.renderable_card_listviewer import RenderableCardListviewer

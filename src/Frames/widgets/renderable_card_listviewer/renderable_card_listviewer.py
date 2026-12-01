@@ -96,6 +96,7 @@ from Frames.widgets.renderable_card_listviewer import keypress_functions
 from Frames.widgets.renderable_card_listviewer import animation_functions
 from Frames.widgets.renderable_card_listviewer import card_moving_functions
 from Frames.widgets.renderable_card_listviewer import card_selection_functions
+from Frames.widgets.renderable_card_listviewer import card_importing_functions
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.group_functions\
@@ -925,6 +926,30 @@ class RenderableCardListviewer(Frame):
                     )
 
     # ==================================
+    # MAIN LIST STATE CHANGING
+    # ==================================
+
+    def _change_main_list_state(self, new_state: id_t) -> None:
+        """
+        Changes the main list state, and performs any
+        finalizing optimizations.
+        """
+
+        # finalization
+        if self.main_list_state == MainListState.INFO_STATE:
+            pass
+        elif self.main_list_state == MainListState.SELECTION_STATE:
+            pass
+
+        # setting the new state
+        self._main_list_state = new_state
+
+        self.state = MAIN_LIST_FOCUSED
+        self.create_dropdown_menu()
+
+        self.raise_prerender_flag()
+
+    # ==================================
     # ON FOCUS CHANGES
     # ==================================
 
@@ -1541,97 +1566,23 @@ class RenderableCardListviewer(Frame):
 
     def initialize_group_importing(self) -> None:
         """
+        Uses card_importing_functions.initialize_group_importing
+
         Initializes group importing.
         Creates the popup, then changes the state.
         """
+        card_importing_functions.initialize_group_importing(self)
 
-        if self.group_import_tuple is None:
-            return
-
-        import_into_group, import_from_group = self.group_import_tuple
-
-        self.group_importing_popup = Popup(
-            frame_dim=self.popup_frame_dim,
-            data=None,
-            parent_frame=self,
-            focus_group=self.focus_group,
-            has_focus=True,
-            font=self.palette.font,
-            text=[
-                [("Do you really want", Colors.WHITE)],
-                [("to import group",
-                  Colors.WHITE)],
-                [(f"{import_from_group} into",
-                  Colors.WHITE)],
-                [(f"{import_into_group}?",
-                  Colors.WHITE)]
-            ],
-            background_color=Colors.BLACK,
-            options=[
-                Popup.Option(
-                    option_text=graphics.str_to_colored_page(
-                        text="YES", text_color=Colors.WHITE),
-                    highlighted_option_text=graphics.str_to_colored_page(
-                        text="YES", text_color=Colors.BLACK),
-                    background_color=Colors.BLACK,
-                    highlighted_background_color=Colors.CYAN
-                ),
-                Popup.Option(
-                    option_text=graphics.str_to_colored_page(
-                        text="NO", text_color=Colors.WHITE),
-                    highlighted_option_text=graphics.str_to_colored_page(
-                        text="NO", text_color=Colors.BLACK),
-                    background_color=Colors.BLACK,
-                    highlighted_background_color=Colors.CYAN
-                )
-            ]
-        )
-
-        self.clear_pygame_events()
-
-        self.state = GROUP_IMPORTING_POPUP_SHOWN
 
     def trigger_group_importing(self) -> None:
         """
+        Uses card_importing_functions.trigger_group_importing
+
         Actually handles the group importing.
         This directly changes the group in self.groups.
         """
+        card_importing_functions.trigger_group_importing(self)
 
-        import_into_groupname, import_from_groupname = self.group_import_tuple
-        import_into_group, import_from_group = self.groups[
-            import_into_groupname], self.groups[import_from_groupname]
-
-        into_group_clist: cardlist_t = Cardgroup.cardlist(import_into_group)
-        from_group_clist: cardlist_t = Cardgroup.cardlist(import_from_group)
-
-        new_dict = into_group_clist.copy()
-
-        for (cardclass, amount) in from_group_clist.items():
-
-            if cardclass not in new_dict:
-                new_dict[cardclass] = 0
-
-            new_dict[cardclass] += amount
-
-        # adding the new group
-        Cardgroup.cardlist(group=import_into_group, cardlist=new_dict)
-
-        # setting the cardorder
-        prev_order: cardorder_t = Cardgroup.cardorder(import_into_group)
-        if prev_order is None:
-            prev_order = []
-        from_order: cardorder_t = Cardgroup.cardorder(import_from_group)
-        if from_order is None:
-            from_order = []
-
-        prev_order.extend(from_order)
-
-        Cardgroup.cardorder(group=import_into_group, cardorder=prev_order)
-
-        if import_into_groupname == self.shown_group:
-            self.reload_current_group(keep_current_state=False)
-
-        self.group_import_tuple = None
 
     # ==================================
     # GROUP DELETION
@@ -1639,307 +1590,70 @@ class RenderableCardListviewer(Frame):
 
     def initialize_group_deletion(self, group_to_delete: str) -> None:
         """
+        Uses group_functions.initialize_group_deletion
+
         Initializes group deletion.
         Creates the popup, then changes the state.
         """
-
-        self.group_deletion_popup = Popup(
-            frame_dim=self.popup_frame_dim,
-            data=None,
-            parent_frame=self,
-            focus_group=self.focus_group,
-            has_focus=True,
-            font=self.palette.font,
-            text=[
-                [("Do you really want", Colors.WHITE)],
-                [("to delete group",
-                  Colors.WHITE)],
-                [(f"{group_to_delete}?",
-                  Colors.WHITE)]
-            ],
-            background_color=Colors.BLACK,
-            options=[
-                Popup.Option(
-                    option_text=graphics.str_to_colored_page(
-                        text="YES", text_color=Colors.WHITE),
-                    highlighted_option_text=graphics.str_to_colored_page(
-                        text="YES", text_color=Colors.BLACK),
-                    background_color=Colors.BLACK,
-                    highlighted_background_color=Colors.CYAN
-                ),
-                Popup.Option(
-                    option_text=graphics.str_to_colored_page(
-                        text="NO", text_color=Colors.WHITE),
-                    highlighted_option_text=graphics.str_to_colored_page(
-                        text="NO", text_color=Colors.BLACK),
-                    background_color=Colors.BLACK,
-                    highlighted_background_color=Colors.CYAN
-                )
-            ]
-        )
-
-        self.clear_pygame_events()
-
-        self.group_to_delete = group_to_delete
-        self.state = GROUP_DELETION_POPUP_SHOWN
+        group_functions.initialize_group_deletion(self, group_to_delete=group_to_delete)
 
     def delete_group(self, group_to_delete: str) -> None:
         """
+        Uses group_functions.delete_group.
+
         Deletes the current group.
         """
-
-        if group_to_delete in self.selection_state_selected_indices:
-            del self.selection_state_selected_indices[group_to_delete]
-
-        del self.groups[group_to_delete]
-
-        if self.shown_group == group_to_delete:
-            # any random group will do. At least the full cardlist will be available.
-            self.shown_group = list(self.groups.keys())[0]
-            self.rerender()
-
-        else:
-            # only reconstruct the dropdownmenu
-            self.create_dropdown_menu()
-
-        self.group_to_delete = None
-
-    # ==================================
-    # MAIN LIST STATE CHANGING
-    # ==================================
-
-    def _change_main_list_state(self, new_state: id_t) -> None:
-        """
-        Changes the main list state, and performs any
-        finalizing optimizations.
-        """
-
-        # finalization
-        if self.main_list_state == MainListState.INFO_STATE:
-            pass
-        elif self.main_list_state == MainListState.SELECTION_STATE:
-            pass
-
-        # setting the new state
-        self._main_list_state = new_state
-
-        self.state = MAIN_LIST_FOCUSED
-        self.create_dropdown_menu()
-
-        self.raise_prerender_flag()
+        group_functions.delete_group(self, group_to_delete=group_to_delete)
 
     # ==================================
     # EXTERNAL USER ACTIONS
     # ==================================
 
-    def save_current_group_state(
-        self,
-        is_copylist: bool = None,  # None means no change
-        is_mutable: bool = None,  # None means no change
-        is_renamable: bool = None,  # None means no change
-    ) -> None:
+    def save_current_group_state(self) -> None:
         """
+        Uses group_functions.save_current_group_state
+
         Saves the current group state into self.groups.
         Be aware that self.groups is only a deepcopy of the given
         groups in __init__.
         """
+        group_functions.save_current_group_state(self)
 
-        group_dict: group_t = self.groups[self.shown_group]
-        # creating the cardlist
-        cardlist_dict: cardlist_t = {}
-        # filling the cardlist.
-        # Filling is independent from the cardlist, since the values
-        # for each cardclass will be summed.
-        for (cardclass, amount) in self.main_list_cards:
-
-            if cardclass not in cardlist_dict:
-                cardlist_dict[cardclass] = 0
-
-            cardlist_dict[cardclass] += amount
-
-        new_group: group_t = Cardgroup.copy_group(
-            self.groups[self.shown_group])
-        Cardgroup.cardlist(group=new_group, cardlist=cardlist_dict)
-        # setting the cardorder
-        last_cardorder: cardorder_t = Cardgroup.cardorder(group_dict)
-        Cardgroup.cardorder(group=new_group, cardorder=last_cardorder)
-
-        # saving to the current groups
-        self.groups[self.shown_group] = new_group
-
-        # we do not need to change anything else, since all changes would have
-        # been registered in the current variables.
 
     def increase_selected_card_amount(self, amount: int) -> bool:
         """
+        Uses group_functions.increase_selected_card_amount
+
         Increases the selected card amount by amount.
         Returns True if possible (if the amount stays equal or below
         the cardamount listed for the cardclass in the full cardlist)
         """
+        return group_functions.increase_selected_card_amount(self, amount=amount)
 
-        if amount < 0 or self.n_cards_shown == 0:
-            return False
-
-        if self.main_list_view_state in [SHOW_EACH_CARD] and amount > 1:
-            # only one decrease possible
-            return False
-
-        group_ref: group_t = self.groups[self.shown_group]
-
-        # checking not to increase over the max size
-        groupsize: int = Cardgroup.groupsize(group=group_ref)
-        max_size: int = Cardgroup.max_size(group=group_ref)
-
-        if (groupsize + amount > max_size):
-            return False
-
-        if Cardgroup.is_copylist(group=group_ref)\
-                or not Cardgroup.is_mutable(group=group_ref):
-
-            return False
-
-        # checking if the current list is mutable or a copylists
-        main_list_cards_index, \
-            img_rect, \
-            text_rect, \
-            cy = self.main_list_cards_dict[self.selected_card_index]
-
-        cardclass, current_amount = self.main_list_cards[main_list_cards_index]
-
-        max_amount = self.groups[FULL_CARDLIST_NAME][cardclass]
-
-        if (current_amount + amount > max_amount):
-            # not possible
-            return False
-        else:
-
-            self.main_list_cards[main_list_cards_index] = (
-                cardclass, current_amount + amount)
-
-        # we need prerendering
-        if self.main_list_view_state in [SHOW_WITH_AMOUNT]:
-            self.raise_prerender_flag()
-            self.create_decksize_text()
-        elif self.main_list_view_state in [SHOW_EACH_CARD]:
-            # recalculating the rects, but saving yscroll
-            self.recalculate_main_list_positions(keep_current_state=True)
-            self.raise_prerender_flag()
-
-        return True
 
     def decrease_selected_card_amount(self, amount: int) -> bool:
         """
+        Uses group_functions.decrease_selected_card_amount
+
         Decreases the selected card amount by amount.
         Returns True if possible (if the amount stays above or equal to 0)
         else False.
         """
-
-        if amount < 0 or self.n_cards_shown == 0:
-            return False
-
-        if self.main_list_view_state in [SHOW_EACH_CARD] and amount > 1:
-            # only one decrease possible
-            return False
-
-        group_ref: group_t = self.groups[self.shown_group]
-
-        if (Cardgroup.is_copylist(group=group_ref) and amount > 1)\
-                or not Cardgroup.is_mutable(group=group_ref):
-
-            return False
-
-        main_list_cards_index, \
-            img_rect, \
-            text_rect, \
-            cy = self.main_list_cards_dict[self.selected_card_index]
-
-        cardclass, current_amount = self.main_list_cards[main_list_cards_index]
-
-        if (current_amount - amount < 0):
-            # not possible
-            return False
-        else:
-            if (current_amount - amount) == 0:
-                # remove the entry
-                self.main_list_cards.pop(main_list_cards_index)
-                if self.main_list_view_state in [SHOW_WITH_AMOUNT]:
-                    self.selected_card_index -= 1
-            else:
-                self.main_list_cards[main_list_cards_index] = (
-                    cardclass, current_amount - amount)
-
-        # the selected index needs to mov
-
-        # we need prerendering
-        if self.main_list_view_state in [SHOW_WITH_AMOUNT]:
-            self.raise_prerender_flag()
-            self.create_decksize_text()
-        elif self.main_list_view_state in [SHOW_EACH_CARD]:
-            self.selected_card_index -= 1
-            # recalculating the rects, but saving yscroll
-            self.recalculate_main_list_positions(keep_current_state=True)
-
-        return True
+        return group_functions.decrease_selected_card_amount(self, amount=amount)
 
     def get_selected_card_with_amount(self) -> tuple[Type[Renderable_CardInfo], int]:
         """
+        Uses group_functions.get_selected_card_with_amount
+
+        Uses card_selection_functions.get_selected_card_with_amount
         Returns the currently selected cardclass with amount.
         """
-
-        if self.n_cards_shown == 0:
-            return None
-
-        main_list_cards_index, \
-            img_rect, \
-            text_rect, \
-            cy = self.main_list_cards_dict[self.selected_card_index]
-
-        if self.main_list_view_state in [SHOW_WITH_AMOUNT]:
-            return self.main_list_cards[main_list_cards_index]
-        elif self.main_list_view_state in [SHOW_EACH_CARD]:
-            cclass: Type[Renderable_CardInfo] = None
-            amount: int = -1
-
-            cclass, amount = self.main_list_cards[main_list_cards_index]
-
-            return (cclass, 1)
+        return group_functions.get_selected_card_with_amount(self)
 
     def cardorder_from_main_list_cards(self) -> cardorder_t:
         """
+        Uses group_functions.cardorder_from_main_list_cards
+
         Returns a cardorder constructed from self.main_list_cards.
         """
-
-        if self.main_list_cards is None:
-            return None
-
-        new_order: cardorder_t = []
-
-        current_cardclass: Type[PlaysetEntity] = None
-        current_sum: int = 0
-
-        for (cclass, amount) in self.main_list_cards:
-
-            if current_cardclass is None:
-
-                current_cardclass = cclass
-                current_sum = 0
-
-            elif current_cardclass != cclass:
-
-                #new entry
-                new_order.append( (current_cardclass, current_sum) )
-
-                current_cardclass = cclass
-                current_sum = amount
-
-            else:
-
-                #same class
-                current_sum += amount
-
-        #now if anything is left append it as well
-        if current_cardclass is not None and current_sum > 0:
-
-            new_order.append( (current_cardclass, current_sum) )
-
-        return new_order
+        return group_functions.cardorder_from_main_list_cards(self)
