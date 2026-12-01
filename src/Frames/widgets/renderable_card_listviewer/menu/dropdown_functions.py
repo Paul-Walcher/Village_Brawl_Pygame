@@ -12,6 +12,7 @@ from Frames.widgets.scrollable_dropdown_menu import ScrollableDropdownMenu
 
 from Frames.widgets.renderable_card_listviewer.states import *
 from Frames.widgets.renderable_card_listviewer.menu.menu_options import MENU_OPTIONS
+from Frames.widgets.renderable_card_listviewer.sorting_functions import SortingFunctions
 
 if TYPE_CHECKING:
 

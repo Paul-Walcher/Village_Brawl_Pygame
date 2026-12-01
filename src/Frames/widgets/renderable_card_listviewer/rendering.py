@@ -382,6 +382,23 @@ def renderable_card_listviewer_prerender(rclv: RenderableCardListviewer) -> None
 
         rclv.cardinfo_frame.render(rclv.surface)
 
+def renderable_card_listviewer_prerender_full_image(rclv: RenderableCardListviewer) -> None:
+
+    if rclv.n_cards_shown == 0:
+        return
+
+    rclv.full_image_surface.fill(
+        (*rclv.palette.full_image_background_color, rclv.palette.full_image_background_alpha))
+    # rendering the image
+    main_list_card_idx = rclv.main_list_cards_dict[rclv.selected_card_index][0]
+    cinfo = rclv.main_list_cards[main_list_card_idx][0].info()
+
+    img_path = cinfo.card_image_path
+
+    isurf, ipos = graphics.img_load_and_position_smoothscale(
+        img_path, rclv.frame_dim)
+    rclv.full_image_surface.blit(isurf, ipos)
+
 
 #=========================
 # RECALCULATION

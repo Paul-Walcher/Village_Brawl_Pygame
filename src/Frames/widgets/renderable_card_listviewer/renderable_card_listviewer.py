@@ -86,10 +86,14 @@ from Frames.widgets.renderable_card_listviewer.rendering import (
                                                                     renderable_card_listviewer_create_main_list_state_info_panel,
                                                                     renderable_card_listviewer_render_main_list_state_info_panel,
                                                                     renderable_card_listviewer_get_main_list_state_info_panel_page,
-                                                                    renderable_card_listviewer_get_card_subtext
+                                                                    renderable_card_listviewer_get_card_subtext,
+                                                                    renderable_card_listviewer_prerender_full_image
                                                                     )
 from Frames.widgets.renderable_card_listviewer import group_functions
 from Frames.widgets.renderable_card_listviewer.menu import dropdown_functions
+from Frames.widgets.renderable_card_listviewer import tick_function
+from Frames.widgets.renderable_card_listviewer import keypress_functions
+from Frames.widgets.renderable_card_listviewer import animation_functions
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.group_functions\
@@ -153,28 +157,32 @@ class RenderableCardListviewer(Frame):
                                                                         )
 
 
-    GET_CURRENT_ROW_SHOWN_INFO_TEXT: Callable[[int, int], FadingInfoText] = \
-                                                                lambda current_row, max_row:\
-                                                                        FadingInfoText(
-                                                                                        severity=FadingInfoTextSeverity.CUSTOM,
-                                                                                        page=[
-                                                                                                f"{" "*15}Row {current_row}/{max_row}{" "*15}"
-                                                                                                ],
-                                                                        fading_duration=1000,
-                                                                        custom_color=Colors.YELLOW
-                                                                        )
+    def GET_CURRENT_ROW_SHOWN_INFO_TEXT(self, current_row: int, max_row: int) -> FadingInfoText:
+        """
+        Returns the fading_info_text for displaying the current row.
+        """
+        return FadingInfoText(
+                                severity=FadingInfoTextSeverity.CUSTOM,
+                                page=[
+                                        f"{" "*15}Row {current_row}/{max_row}{" "*15}"
+                                        ],
+                                fading_duration=1000,
+                                custom_color=Colors.YELLOW
+                                )
 
-    GET_MAX_SELECTED_CARDS_REACHED_INFO_TEXT: Callable[[int, int], FadingInfoText] = \
-                                                                lambda currently_selected, max_selected:\
-                                                                        FadingInfoText(
-                                                                                        severity=FadingInfoTextSeverity.WARNING,
-                                                                                        page=[
-                                                                                                "Selecting this card would overstep",
-                                                                                                "the maximum amount of cards selectable.",
-                                                                                                f"{currently_selected}/{max_selected} currently selected."
-                                                                                                ],
-                                                                        fading_duration=STANDARD_INFO_TEXT_FADING_DURATION
-                                                                        )
+    def GET_MAX_SELECTED_CARDS_REACHED_INFO_TEXT(self, currently_selected: int, max_selected: int) -> FadingInfoText:
+        """
+        Returns the fading_info_text for the max selection reached error
+        """
+        return FadingInfoText(
+                                severity=FadingInfoTextSeverity.WARNING,
+                                page=[
+                                        "Selecting this card would overstep",
+                                        "the maximum amount of cards selectable.",
+                                        f"{currently_selected}/{max_selected} currently selected."
+                                        ],
+                                fading_duration=STANDARD_INFO_TEXT_FADING_DURATION
+                                )
 
 
     main_list_state_to_background_color_mapping: dict[id_t, color_r] = {
@@ -1060,6 +1068,12 @@ class RenderableCardListviewer(Frame):
                                                             )
 
 
+    def prerender_full_image(self) -> None:
+        """
+        Uses renderable_card_listviewer_prerender_full_image
+        """
+        renderable_card_listviewer_prerender_full_image(self)
+
     def render_full_image(self, cinfo: Renderable_CardInfo) -> None:
         """
         Uses renderable_card_listviewer_render_full_image
@@ -1229,853 +1243,202 @@ class RenderableCardListviewer(Frame):
         )
 
     @override
-    def tick(self) -> None:
+    def tick(self) -> Frame:
         """
-        Tick function.
+        Uses tick_function.tick()
+
+        @override tick
         """
+        return tick_function.tick(self)
 
-        if self.intro_delay_clock.elapsed() >= self.intro_delay:
-            self.manage_pygame_events()
 
-        if self.exit_flag_raised():
-            return None
-
-        self.fading_info_text_frame.tick()
-
-        if self.is_focused():
-
-            """
-            INFO TEXT
-            """
-
-            """
-            DROPDOWN MENU
-            """
-
-            if self.state == DROPDOWN_MENU_ACTIVE:
-                self.dropdown_menu.tick()
-
-                # dropdown events
-                dropdown_events = self.dropdown_menu.poll_events()
-
-                for event in dropdown_events:
-                    self.handle_dropdown_menu_selection(event)
-
-            """
-            STATE ACTIONS
-            """
-            # non input accepting states
-            if self.state == MOVING_ONE_ROW_UP:
-                self.move_one_row_up()
-            elif self.state == MOVING_ONE_ROW_DOWN:
-                self.move_one_row_down()
-            elif self.state == MOVING_ALL_ROWS_UP:
-                self.move_all_rows_up()
-            elif self.state == FULL_IMAGE_SHOWN:
-                if not self.key_pressed(KeyAlternatives.SHOW_IMAGE_KEY):
-                    self.state = MAIN_LIST_FOCUSED
-            elif self.state == DECKNAME_SELECTED_ANIMATION:
-                self.deckname_selected_animation()
-            elif self.state == MENU_BUTTON_SELECTED_ANIMATION:
-                self.menu_button_selected_animation()
-            elif self.state == INITIALIZE_DECK_RENAMING_FRAME:
-                self.initialize_deck_renaming_frame()
-            elif self.state == CARD_SNAPBACK_ANIMATION:
-                self.card_snapback_animation()
-            elif self.state == ENTER_PRESSED:
-                if not (self.key_pressed(pygame.K_RETURN) or self.key_pressed(KeyAlternatives.ENTER_ALTERNATIVE)):
-                    if self.prev_state == MAIN_LIST_FOCUSED and self.n_cards_shown > 0:
-                        # if a card was focused, we need to animate putting it back in its original state
-                        self.state = CARD_SNAPBACK_ANIMATION
-                        self.initialize_card_snapback_animation()
-                    else:
-                        self.state = self.prev_state
-                        if self.enter_clock.elapsed() >= self.palette.time_until_long_enter_pressed:
-                            self.long_enter_pressed()
-                        else:
-                            self.enter_pressed()
-                        self.key_clock.start()
-                else:
-                    if self.prev_state == MAIN_LIST_FOCUSED and self.n_cards_shown > 0:
-                        self.card_pressed_animation()
-
-            else:
-                # accept inputs
-
-                if self.key_clock.elapsed() > self.key_delay:
-
-                    if self.key_pressed(pygame.K_ESCAPE):
-                        self.escape_pressed()
-                        self.key_clock.start()
-
-                    if self.key_pressed(pygame.K_LEFT) or self.key_pressed(KeyAlternatives.LEFT_ALTERNATIVE):
-                        self.left_pressed()
-                        self.key_clock.start()
-
-                    if self.key_pressed(pygame.K_RIGHT) or self.key_pressed(KeyAlternatives.RIGHT_ALTERNATIVE):
-                        self.right_pressed()
-                        self.key_clock.start()
-
-                    if self.key_pressed(pygame.K_UP) or self.key_pressed(KeyAlternatives.UP_ALTERNATIVE):
-                        self.up_pressed()
-                        self.key_clock.start()
-
-                    if self.key_pressed(pygame.K_DOWN) or self.key_pressed(KeyAlternatives.DOWN_ALTERNATIVE):
-                        self.down_pressed()
-                        self.key_clock.start()
-
-                    if self.key_pressed(KeyAlternatives.SHOW_IMAGE_KEY):
-                        self.state = FULL_IMAGE_SHOWN
-                        self.prerender_full_image()
-                        self.key_clock.start()
-
-                    if self.key_pressed(pygame.K_RETURN) or self.key_pressed(KeyAlternatives.ENTER_ALTERNATIVE):
-
-                        if self.state == MAIN_LIST_FOCUSED and self.n_cards_shown > 0:
-                            self.cards_dict_before_enter = self.main_list_cards_dict[
-                                self.selected_card_index]
-                            # the cy
-                            self.cards_rects_before_enter = self.main_list_cards_rects[
-                                self.cards_dict_before_enter[3]]
-                            self.cards_rects_before_enter_index = [i for i in range(len(
-                                self.cards_rects_before_enter)) if self.cards_rects_before_enter[i][0] == self.selected_card_index][0]
-                        self.state = ENTER_PRESSED
-                        self.enter_clock.start()
-                        self.key_clock.start()
-
-                    if self.key_pressed(pygame.K_BACKSPACE) or self.key_pressed(KeyAlternatives.BACK_KEY):
-                        self.back_pressed()
-                        self.key_clock.start()
-        """
-        SUBFRAMES ACTIVE
-        """
-        if self.state == DECK_RENAMING_FRAME_ACTIVE:
-            ret = self.focused_text_input_subframe.tick()
-
-            if ret is None:
-
-                # setting the groupname
-                if self.focused_text_input_subframe.exit_with_enter():
-
-                    text = self.focused_text_input_subframe.get_input_text()
-
-                    if not text or text in list(self.groups.keys()):
-
-                        self.fading_info_text_frame.set_info_text(RenderableCardListviewer.DECKNAME_ALREADY_EXISTS_INFO_TEXT)
-
-
-                        self.focused_text_input_subframe.reset_exit_flag()
-                        self.focused_text_input_subframe.reset_exit_type()
-
-                    else:
-
-                        data_cp = deepcopy(self.groups[self.shown_group])
-                        del self.groups[self.shown_group]
-                        self.shown_group = self.focused_text_input_subframe.get_input_text()
-                        self.groups[self.shown_group] = data_cp
-                        self.focused_text_input_subframe = None
-                        self.focus()
-                        self.state = MENU_DECKNAME_FOCUSED
-                        self.create_deckname_text()
-                        self.create_dropdown_menu()
-
-                elif self.focused_text_input_subframe.exit_with_escape():
-                    self.focused_text_input_subframe = None
-                    self.state = MENU_DECKNAME_FOCUSED
-
-                self.focus()
-
-                self.key_clock.start()
-
-        elif self.state == DECK_CREATION_FRAME_ACTIVE:
-            ret = self.focused_text_input_subframe.tick()
-
-            if ret is None:
-                self.finalize_deck_creation_frame()
-
-        elif self.state == GROUP_DELETION_POPUP_SHOWN:
-
-            ret: Frame = self.group_deletion_popup.tick()
-
-            if ret is None:
-                self.group_deletion_popup = None
-                self.group_to_delete = None
-                self.state = MAIN_LIST_FOCUSED
-
-            else:
-
-                for event in self.group_deletion_popup.poll_events():
-
-                    if event.type == Popup.EventTypes.OPTION_SELECTED:
-
-                        # checking the option
-                        if event.option_index == 0:
-                            # YES
-                            self.delete_group(self.group_to_delete)
-
-                        # normal state
-                        self.focus()
-                        self.group_deletion_popup = None
-
-                        self.state = MAIN_LIST_FOCUSED
-
-                        self.group_to_delete = None
-
-            self.key_clock.start()
-
-        elif self.state == GROUP_IMPORTING_POPUP_SHOWN:
-
-            ret: Frame = self.group_importing_popup.tick()
-
-            if ret is None:
-                self.group_importing_popup = None
-                self.state = MAIN_LIST_FOCUSED
-
-            else:
-
-                for event in self.group_importing_popup.poll_events():
-
-                    if event.type == Popup.EventTypes.OPTION_SELECTED:
-
-                        # checking the option
-                        if event.option_index == 0:
-                            # YES
-                            self.trigger_group_importing()
-
-                        # normal state
-                        self.focus()
-                        self.group_importing_popup = None
-
-                        self.state = MAIN_LIST_FOCUSED
-
-            self.key_clock.start()
-
-        # ==========================
-        # CARDINFO
-        # ==========================
-
-        elif self.state == CARDINFO_SLIDING_IN:
-
-            ret = self.cardinfo_frame.tick()
-
-            if ret is not self.cardinfo_frame:
-                # start sliding back from the current position
-                self.cardinfo_frame.set_slide_positions(start_pos=(
-                    self.width // 2, 0), end_pos=(self.cardinfo_frame.x, self.cardinfo_frame.y))
-                self.cardinfo_frame.start_sliding_out()
-
-                self.state = CARDINFO_SLIDING_OUT
-
-            for event in self.cardinfo_frame.poll_events():
-
-                if event.type == CardinfoFrame.EventTypes.SLIDING_IN_FINISHED:
-                    self.state = CARDINFO_SHOWN
-
-        elif self.state == CARDINFO_SHOWN:
-
-            ret = self.cardinfo_frame.tick()
-
-            if ret is not self.cardinfo_frame:
-
-                self.cardinfo_frame.start_sliding_out()
-                self.cardinfo_frame.reset_exit_flag()
-                self.state = CARDINFO_SLIDING_OUT
-
-            events: list[Event] = self.cardinfo_frame.poll_events()
-
-            for event in events:
-
-                if event.type == Frame.EventTypes.VISUAL_UPDATE:
-                    self.raise_prerender_flag()
-
-        elif self.state == CARDINFO_SLIDING_OUT:
-
-            self.cardinfo_frame.tick()
-
-            for event in self.cardinfo_frame.poll_events():
-
-                if event.type == CardinfoFrame.EventTypes.SLIDING_OUT_FINISHED:
-                    self.state = MAIN_LIST_FOCUSED
-
-                    self.cardinfo_frame = None
-
-        # Only redraw when visible state changed, an explicit invalidation was
-        # raised elsewhere, or a continuously animated element needs a new frame.
-        render_signature = self._get_render_signature()
-        if (
-            render_signature != self._last_render_signature
-            or self._needs_continuous_prerender()
-        ):
-            self.raise_prerender_flag()
-        self._last_render_signature = render_signature
-
-        # prerendering
-        if self.prerender_flag_raised():
-            self.prerender()
-            self.reset_prerender_flag()
-
-        return self
     """
     INTERACTION FUNCTIONS
     """
 
-    def left_pressed(self):
+    def left_pressed(self) -> None:
+        """
+        Uses keypress_functions.left_pressed
+        """
+        keypress_functions.left_pressed(self)
 
-        if self.state == NOTHING_FOCUSED:
-            self.state = MAIN_LIST_FOCUSED
-            self.selected_card_index = 0
-        elif self.state == MAIN_LIST_FOCUSED:
-            # if we're at the leftmost state, leave the main list focus
-            if (self.selected_card_index % self.palette.cards_per_line) == 0:
-                self.state = NOTHING_FOCUSED
-                self.selected_card_index = -1
-            else:
-                self.selected_card_index -= 1
-        elif self.state == MENU_BUTTON_FOCUSED:
-            self.state = MENU_DECKSIZE_FOCUSED
-        elif self.state == MENU_DECKSIZE_FOCUSED:
-            self.state = MENU_DECKNAME_FOCUSED
-        elif self.state == MENU_DECKNAME_FOCUSED:
-            self.state = MENU_BUTTON_FOCUSED
-        elif self.state == DROPDOWN_MENU_ACTIVE:
-            self.dropdown_menu.move_left()
-
-    def right_pressed(self):
-
-        if self.state == NOTHING_FOCUSED:
-            self.state = MAIN_LIST_FOCUSED
-            self.selected_card_index = 0
-        elif self.state == MAIN_LIST_FOCUSED:
-            # if we're at the rightmost state, leave the main list focus
-            if ((self.selected_card_index + 1) % self.palette.cards_per_line) == 0:
-                self.state = NOTHING_FOCUSED
-            else:
-                if self.selected_card_index < self.n_cards_shown -1:
-                    self.selected_card_index += 1
-
-        elif self.state == MENU_BUTTON_FOCUSED:
-            self.state = MENU_DECKNAME_FOCUSED
-        elif self.state == MENU_DECKNAME_FOCUSED:
-            self.state = MENU_DECKSIZE_FOCUSED
-        elif self.state == MENU_DECKSIZE_FOCUSED:
-            self.state = MENU_BUTTON_FOCUSED
-        elif self.state == DROPDOWN_MENU_ACTIVE:
-            self.dropdown_menu.move_right()
-
-    def up_pressed(self):
-
-        if self.state == NOTHING_FOCUSED:
-            self.state = MENU_BUTTON_FOCUSED
-
-        elif self.state == MENU_BUTTON_FOCUSED\
-                or self.state == MENU_DECKNAME_FOCUSED\
-                or self.state == MENU_DECKSIZE_FOCUSED:
-
-            self.state = NOTHING_FOCUSED
-
-        elif self.state == MAIN_LIST_FOCUSED:
-
-            if self.n_cards_shown == 0:
-                self.state = MENU_BUTTON_FOCUSED
-                return
-
-            if self.key_pressed(pygame.K_LSHIFT):
-                if not self.fastscroll_enabled:
-                    self.fastscroll_enabled = True
-                    self.rowscroll_copy = self.palette.rowscrolling_duration
-                    self.palette.rowscrolling_duration = self.palette.fastscroll_duration
-
-            elif self.fastscroll_enabled:
-                self.fastscroll_enabled = False
-                self.palette.rowscrolling_duration = self.rowscroll_copy
-            # check for going off, and if the index is in rendered rows
-            if self.selected_card_index < self.palette.cards_per_line:
-                if not self.card_moving_active:
-                    self.state = MENU_BUTTON_FOCUSED
-            elif (self.selected_card_index - self.palette.cards_per_line) not in [x[1] for x in self.rendered_card_previews]:
-                self.state = MOVING_ONE_ROW_UP
-                self.initialize_move_one_row_up()
-            else:
-                self.selected_card_index -= self.palette.cards_per_line
-                # printing the row info
-                current_row: int = self.selected_card_index // self.palette.cards_per_line
-                max_rows: int = len(self.main_list_cards_rects)
-
-                self.fading_info_text_frame.set_info_text(RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
+    def right_pressed(self) -> None:
+        """
+        Uses keypress_functions.right_pressed
+        """
+        keypress_functions.right_pressed(self)
 
 
-        elif self.state == DROPDOWN_MENU_ACTIVE:
-            self.dropdown_menu.move_up()
+    def up_pressed(self) -> None:
+        """
+        Uses keypress_functions.up_pressed
+        """
+        keypress_functions.up_pressed(self)
 
-    def down_pressed(self):
+    def down_pressed(self) -> None:
+        """
+        Uses keypress_functions.down_pressed
+        """
+        keypress_functions.down_pressed(self)
 
-        if self.state == NOTHING_FOCUSED:
-            self.state = MENU_BUTTON_FOCUSED
+    def enter_pressed(self) -> None:
+        """
+        Uses keypress_functions.enter_pressed
+        """
+        keypress_functions.enter_pressed(self)
 
-        elif self.state == MENU_BUTTON_FOCUSED\
-                or self.state == MENU_DECKNAME_FOCUSED\
-                or self.state == MENU_DECKSIZE_FOCUSED:
+    def long_enter_pressed(self) -> None:
+        """
+        Uses keypress_functions.long_enter_pressed
+        """
+        keypress_functions.long_enter_pressed(self)
 
-            self.state = MAIN_LIST_FOCUSED
-            self.selected_card_index = 0
-            self.main_list_yscroll = 0
+    def back_pressed(self) -> None:
+        """
+        Uses keypress_functions.back_pressed
+        """
+        keypress_functions.back_pressed(self)
 
-        elif self.state == MAIN_LIST_FOCUSED:
-
-            if self.n_cards_shown == 0:
-                self.state = NOTHING_FOCUSED
-                return
-            # check for going off, and if the index is in rendered rows
-            if self.key_pressed(pygame.K_LSHIFT):
-                if not self.fastscroll_enabled:
-                    self.fastscroll_enabled = True
-                    self.rowscroll_copy = self.palette.rowscrolling_duration
-                    self.palette.rowscrolling_duration = self.palette.fastscroll_duration
-            elif self.fastscroll_enabled:
-                self.fastscroll_enabled = False
-                self.palette.rowscrolling_duration = self.rowscroll_copy
-
-            if self.selected_card_index >= (self.n_cards_shown - self.palette.cards_per_line):
-                self.selected_card_index += self.palette.cards_per_line
-                self.selected_card_index %= (self.n_cards_shown)
-                self.selected_card_index -= (self.palette.cards_per_line -
-                                             self.n_cards_shown % self.palette.cards_per_line)
-                if self.selected_card_index < self.palette.cards_per_line:
-                    self.state = MOVING_ALL_ROWS_UP
-                    self.initialize_move_all_rows_up()
-            elif len(self.rendered_card_previews) < (self.palette.cards_per_line * self.palette.cards_per_column):
-                self.selected_card_index += self.palette.cards_per_line
-                self.selected_card_index %= self.n_cards_shown
-                # printing the row info
-                current_row: int = self.selected_card_index // self.palette.cards_per_line
-                max_rows: int = len(self.main_list_cards_rects)
-
-                self.fading_info_text_frame.set_info_text(RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
-
-            elif (self.selected_card_index + self.palette.cards_per_line) not in [x[1] for x in self.rendered_card_previews]:
-
-                self.state = MOVING_ONE_ROW_DOWN
-                self.initialize_move_one_row_down()
-            else:
-                self.selected_card_index += self.palette.cards_per_line
-                # printing the row info
-                current_row: int = self.selected_card_index // self.palette.cards_per_line
-                max_rows: int = len(self.main_list_cards_rects)
-
-                self.fading_info_text_frame.set_info_text(RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
-
-        elif self.state == DROPDOWN_MENU_ACTIVE:
-            self.dropdown_menu.move_down()
-
-    def enter_pressed(self):
-
-        # checking for deck renaming
-        if self.state == MENU_DECKNAME_FOCUSED:
-            if Cardgroup.is_renamable(self.groups[self.shown_group]):
-                self.state = DECKNAME_SELECTED_ANIMATION
-                self.initialize_deckname_selected_animation()
-            else:
-
-                self.fading_info_text_frame.set_info_text(RenderableCardListviewer.RENAMING_NOT_POSSIBLE_INFO_TEXT)
-
-        elif self.state == MENU_BUTTON_FOCUSED:
-            self.state = MENU_BUTTON_SELECTED_ANIMATION
-            self.initialize_menu_button_selected_animation()
-        elif self.state == DROPDOWN_MENU_ACTIVE:
-            self.dropdown_menu.select()
-
-        elif self.state == MAIN_LIST_FOCUSED:
-
-            # depends on the main list state
-            if self.main_list_state == MainListState.INFO_STATE:
-                # show the cardinfo
-                if self.card_moving_active:
-                    if self.key_pressed(pygame.K_LSHIFT):
-                        self.add_current_card_to_moving_cards()
-                    elif self.key_pressed(pygame.K_LCTRL):
-                        self.dump_moving_cards(n_cards=1)
-                    else:
-                        self.dump_moving_cards(n_cards=len(self.moving_indices))
-                else:
-
-                    self.initialize_cardinfo_frame()
-
-            elif self.main_list_state == MainListState.SELECTION_STATE:
-
-                self.card_selection_triggered(select_all=False)
-
-    def long_enter_pressed(self):
-
-        if self.state == MAIN_LIST_FOCUSED:
-            # if the selection main list state is active, select all
-            if self.main_list_state == MainListState.INFO_STATE:
-
-                if self.main_list_view_state != SHOW_WITH_AMOUNT:
-                    if not self.card_moving_active:
-                        self.initialize_card_moving()
-                    else:
-                        # getting the cardclass, trying to delete
-                        if self.selected_card_index not in self.moving_indices:
-
-                            # try to delete the selected cardclass
-                            mlist_idx: int = self.main_list_cards_dict[self.selected_card_index][0]
-                            cclass, amount = self.main_list_cards[mlist_idx]
-
-                            self.remove_last_added_card_with_same_cardclass_from_moving_cards(
-                                cclass)
-
-            elif self.main_list_state == MainListState.SELECTION_STATE:
-
-                self.card_selection_triggered(select_all=True)
-
-    def back_pressed(self):
-
-        if self.state == DROPDOWN_MENU_ACTIVE:
-            self.state = NOTHING_FOCUSED
-
-    def escape_pressed(self):
-        if self.state == NOTHING_FOCUSED:
-            self.raise_exit_flag()
-        else:
-            self.state = NOTHING_FOCUSED
+    def escape_pressed(self) -> None:
+        """
+        Uses keypress_functions.escape_pressed
+        """
+        keypress_functions.escape_pressed(self)
 
     # animation functions
 
-    def initialize_move_one_row_up(self):
-
-        # starting up
-        self.main_list_yscroll_copy = self.main_list_yscroll
-        # starting the clock
-        self.rowscrolling_clock.start()
-
-    def move_one_row_up(self):
-
-        # getting the percentage moved
-        percentage = self.rowscrolling_clock.elapsed() / self.palette.rowscrolling_duration
-
-        scroll_amount = self.main_list_cheight + self.main_list_vseparator_size
-
-        if percentage >= 1.0:
-            self.finalize_move_one_row_up()
-        else:
-
-            self.main_list_yscroll = self.main_list_yscroll_copy + \
-                int(percentage * scroll_amount)
-
-    def finalize_move_one_row_up(self):
-
-        self.main_list_yscroll = self.main_list_yscroll_copy + \
-            self.main_list_cheight + self.main_list_vseparator_size
-        self.main_list_yscroll_copy = 0
-
-        self.selected_card_index -= self.palette.cards_per_line
-
-        # printing the row info
-        current_row: int = self.selected_card_index // self.palette.cards_per_line
-        max_rows: int = len(self.main_list_cards_rects)
-
-        self.fading_info_text_frame.set_info_text(RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
-
-        self.state = MAIN_LIST_FOCUSED
-
-    # move down
-
-    def initialize_move_one_row_down(self):
-
-        # starting up
-        self.main_list_yscroll_copy = self.main_list_yscroll
-        # starting the clock
-        self.rowscrolling_clock.start()
-
-    def move_one_row_down(self):
-
-        # getting the percentage moved
-        percentage = self.rowscrolling_clock.elapsed() / self.palette.rowscrolling_duration
-
-        scroll_amount = self.main_list_cheight + self.main_list_vseparator_size
-
-        if percentage >= 1.0:
-            self.finalize_move_one_row_down()
-        else:
-
-            self.main_list_yscroll = self.main_list_yscroll_copy - \
-                int(percentage * scroll_amount)
-
-    def finalize_move_one_row_down(self):
-
-        self.main_list_yscroll = self.main_list_yscroll_copy - \
-            self.main_list_cheight - self.main_list_vseparator_size
-        self.main_list_yscroll_copy = 0
-
-        self.selected_card_index += self.palette.cards_per_line
-
-        # printing the row info
-        current_row: int = self.selected_card_index // self.palette.cards_per_line
-        max_rows: int = len(self.main_list_cards_rects)
-
-        self.fading_info_text_frame.set_info_text(RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
-
-        self.state = MAIN_LIST_FOCUSED
-
-    # moving all rows up
-    def initialize_move_all_rows_up(self):
-
-        # starting up
-        self.main_list_yscroll_copy = self.main_list_yscroll
-        # starting the clock
-        self.rowscrolling_clock.start()
-
-    def move_all_rows_up(self):
-
-        # getting the percentage moved
-        percentage = self.rowscrolling_clock.elapsed() / self.palette.rowscrolling_all_duration
-
-        if percentage >= 1.0:
-            self.finalize_move_all_rows_up()
-        else:
-
-            self.main_list_yscroll = int(
-                (1.0 - percentage) * self.main_list_yscroll_copy)
-
-    def finalize_move_all_rows_up(self):
-
-        self.main_list_yscroll = 0
-        self.main_list_yscroll_copy = 0
-
-        # printing the row info
-        current_row: int = self.selected_card_index // self.palette.cards_per_line
-        max_rows: int = len(self.main_list_cards_rects)
-
-        self.fading_info_text_frame.set_info_text(RenderableCardListviewer.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
-
-        self.state = MAIN_LIST_FOCUSED
-
-    def initialize_deckname_selected_animation(self):
-
-        self.deckname_rendered_and_positions_copy = self.deckname_rendered_and_positions
-        self.deckname_selected_animation_clock.start()
-
-    def deckname_selected_animation(self):
-
-        percentage = self.deckname_selected_animation_clock.elapsed(
-        ) / self.palette.menu_palette.deckname_selected_animation_duration
-
-        deckname_animation_frame = None
-
-        if percentage >= 1.0:
-            self.finalize_deckname_selected_animation()
-            return
-
-        elif percentage <= 0.5:
-
-            rp = percentage * 2
-            deckname_animation_frame = graphics.apply_margins(
-                self.deckname_frame, 0.5 * rp, 0.5 * rp)
-
-        else:
-
-            rp = (percentage - 0.5) * 2
-            deckname_animation_frame = graphics.apply_margins(
-                self.deckname_frame, 0.5 * (1.0 - rp), 0.5 * (1.0 - rp))
-
-        self.deckname_rendered_and_positions = graphics.render_page_from_chars_color(
-            font=self.palette.font,
-            page=[[(self.shown_group, self.palette.menu_palette.menu_label_text_color)]],
-            frame=deckname_animation_frame,
-            text_color=self.palette.menu_palette.menu_label_text_color,
-            centered=True,
-            vertical_centered=True
-        )
-
-    def finalize_deckname_selected_animation(self):
-
-        self.deckname_rendered_and_positions = self.deckname_rendered_and_positions_copy
-        self.state = INITIALIZE_DECK_RENAMING_FRAME
-
-    def initialize_menu_button_selected_animation(self):
-
-        self.menu_button_focused_image_rendered_copy = self.menu_button_focused_image_rendered.copy()
-        self.menu_button_focused_image_rendered_pos_copy = self.menu_button_focused_image_rendered_pos
-        self.menu_button_frame_copy = self.menu_button_frame.copy()
-        self.menu_button_selected_animation_clock.start()
-
-    def menu_button_selected_animation(self):
-
-        percentage = self.menu_button_selected_animation_clock.elapsed(
-        ) / self.palette.menu_palette.menu_button_selected_animation_duration
-
-        menu_button_animation_frame = None
-
-        if percentage >= 1.0:
-            self.finalize_menu_button_selected_animation()
-            return
-
-        elif percentage <= 0.5:
-
-            rp = percentage * 2
-            menu_button_animation_frame = graphics.apply_margins(
-                self.menu_button_frame_copy, 0.5 * rp, 0.5 * rp)
-
-        else:
-
-            rp = (percentage - 0.5) * 2
-            menu_button_animation_frame = graphics.apply_margins(
-                self.menu_button_frame_copy, 0.5 * (1.0 - rp), 0.5 * (1.0 - rp))
-
-        self.menu_button_frame = menu_button_animation_frame
-        self.menu_button_focused_image_rendered, self.menu_button_focused_image_rendered_pos = graphics.img_load_and_position_smoothscale(
-            self.palette.menu_palette.menu_button_focused_image, self.menu_button_frame)
-
-    def finalize_menu_button_selected_animation(self):
-
-        self.menu_button_focused_image_rendered = self.menu_button_focused_image_rendered_copy
-        self.menu_button_focused_image_rendered_pos = self.menu_button_focused_image_rendered_pos_copy
-        self.menu_button_frame = self.menu_button_frame_copy
-        self.state = DROPDOWN_MENU_ACTIVE
-        self.dropdown_menu.unselect_options()
-
-    def prerender_full_image(self):
-
-        if self.n_cards_shown == 0:
-            return
-
-        self.full_image_surface.fill(
-            (*self.palette.full_image_background_color, self.palette.full_image_background_alpha))
-        # rendering the image
-        main_list_card_idx = self.main_list_cards_dict[self.selected_card_index][0]
-        cinfo = self.main_list_cards[main_list_card_idx][0].info()
-
-        img_path = cinfo.card_image_path
-
-        isurf, ipos = graphics.img_load_and_position_smoothscale(
-            img_path, self.frame_dim)
-        self.full_image_surface.blit(isurf, ipos)
-
-    def initialize_deck_renaming_frame(self):
-
-        self.focused_text_input_subframe = FocusedTextInputFrame(
-                                                                    frame_dim=self.frame_dim,
-                                                                    focus_group=SUBFRAME_FOCUS_GROUP,
-                                                                    parent_frame=self
-                                                                )
-        self.focused_text_input_subframe.set_input_text(self.shown_group)
-        self.state = DECK_RENAMING_FRAME_ACTIVE
-
-        self.clear_pygame_events()
-
-    def initialize_deck_creation_frame(self):
-
-        self.focused_text_input_subframe = FocusedTextInputFrame(
-                                                                    frame_dim=self.frame_dim,
-                                                                    focus_group=SUBFRAME_FOCUS_GROUP,
-                                                                    parent_frame=self
-                                                                )
-        self.focused_text_input_subframe.set_input_text("")
-        self.state = DECK_CREATION_FRAME_ACTIVE
-
-        self.clear_pygame_events()
-
-    def finalize_deck_creation_frame(self):
-
-        if self.focused_text_input_subframe.exit_with_escape():
-            self.focused_text_input_subframe = None
-            self.state = NOTHING_FOCUSED
-
-        elif self.focused_text_input_subframe.exit_with_enter():
-
-            text = self.focused_text_input_subframe.get_input_text()
-
-            if not text\
-                    or text in list(self.groups.keys()):
-
-                self.fading_info_text_frame.set_info_text(RenderableCardListviewer.DECKNAME_ALREADY_EXISTS_INFO_TEXT)
-
-                self.focused_text_input_subframe.reset_exit_flag()
-                self.focused_text_input_subframe.reset_exit_type()
-
-            else:
-
-                self.focused_text_input_subframe = None
-
-                self.add_group(
-                    text,
-                    cardlist={},
-                    is_mutable=True,
-                    is_copylist=False,
-                    is_renamable=True
-                )
-
-                self.shown_group = text
-                self.reload_current_group()
-                self.reload_dropdown_menu_with_progress()
-
-                self.state = NOTHING_FOCUSED
-                self.focus()
-
-    def card_pressed_animation(self):
-
-        percentage = self.enter_clock.elapsed() / self.palette.time_until_long_enter_pressed
-        percentage = min(percentage, 1.0)
-
-        self.enter_pressed_on_card_percentage = percentage
-        # changing the frame dimensions
-
-        main_list_index, img_rect, txt_rect, cy = self.cards_dict_before_enter
-        card_id_index, main_list_cards_index, _1, _2 = self.cards_rects_before_enter[
-            self.cards_rects_before_enter_index]
-
-        size_margin = self.palette.card_pressed_size_change_percentage * percentage
-        img_rect = graphics.apply_margins(img_rect, size_margin, size_margin)
-        txt_rect = graphics.apply_margins(txt_rect, size_margin, size_margin)
-
-        self.main_list_cards_dict[card_id_index] = (
-            main_list_index, img_rect, txt_rect, cy)
-        self.main_list_cards_rects[cy][self.cards_rects_before_enter_index] = (
-            card_id_index, main_list_cards_index, img_rect, txt_rect)
-
-    def initialize_card_snapback_animation(self):
-        self.card_snapback_clock.start()
-
-    def card_snapback_animation(self):
-
-        percentage = self.card_snapback_clock.elapsed() / self.palette.card_snapback_duration
-
-        if percentage >= 1.0:
-            self.finalize_card_snapback_animation()
-        else:
-
-            main_list_index, img_rect, txt_rect, cy = self.cards_dict_before_enter
-            card_id_index, main_list_cards_index, _1, _2 = self.cards_rects_before_enter[
-                self.cards_rects_before_enter_index]
-
-            size_margin = (self.enter_pressed_on_card_percentage *
-                           self.palette.card_pressed_size_change_percentage) * (1.0 - percentage)
-            img_rect = graphics.apply_margins(
-                img_rect, size_margin, size_margin)
-            txt_rect = graphics.apply_margins(
-                txt_rect, size_margin, size_margin)
-
-            self.main_list_cards_dict[card_id_index] = (
-                main_list_index, img_rect, txt_rect, cy)
-            self.main_list_cards_rects[cy][self.cards_rects_before_enter_index] = (
-                card_id_index, main_list_cards_index, img_rect, txt_rect)
-
-    def finalize_card_snapback_animation(self):
-
-        main_list_index, img_rect, txt_rect, cy = self.cards_dict_before_enter
-        card_id_index, main_list_cards_index, _1, _2 = self.cards_rects_before_enter[
-            self.cards_rects_before_enter_index]
-
-        self.main_list_cards_dict[card_id_index] = self.cards_dict_before_enter
-        self.main_list_cards_rects[cy][self.cards_rects_before_enter_index] = (
-            card_id_index, main_list_cards_index, img_rect, txt_rect)
-
-        self.state = MAIN_LIST_FOCUSED
-
-        if fequal(self.enter_pressed_on_card_percentage, 1.0):
-            self.long_enter_pressed()
-        else:
-            self.enter_pressed()
+    def initialize_move_one_row_up(self) -> None:
+        """
+        Uses animation_functions.initialize_move_one_row_up
+        """
+        animation_functions.initialize_move_one_row_up(self)
+
+    def move_one_row_up(self) -> None:
+        """
+        Uses animation_functions.move_one_row_up
+        """
+        animation_functions.move_one_row_up(self)
+
+    def finalize_move_one_row_up(self) -> None:
+        """
+        Uses animation_functions.initialize_move_one_row_up
+        """
+        animation_functions.finalize_move_one_row_up(self)
+
+    def initialize_move_one_row_down(self) -> None:
+        """
+        Uses animation_functions.initialize_move_one_row_down
+        """
+        animation_functions.initialize_move_one_row_down(self)
+
+    def move_one_row_down(self) -> None:
+        """
+        Uses animation_functions.move_one_row_down
+        """
+        animation_functions.move_one_row_down(self)
+
+    def finalize_move_one_row_down(self) -> None:
+        """
+        Uses animation_functions.finalize_move_one_row_down
+        """
+        animation_functions.finalize_move_one_row_down(self)
+
+    def initialize_move_all_rows_up(self) -> None:
+        """
+        Uses animation_functions.initialize_move_all_rows_up
+        """
+        animation_functions.initialize_move_all_rows_up(self)
+
+    def move_all_rows_up(self) -> None:
+        """
+        Uses animation_functions.move_all_rows_up
+        """
+        animation_functions.move_all_rows_up(self)
+
+    def finalize_move_all_rows_up(self) -> None:
+        """
+        Uses animation_functions.finalize_move_all_rows_up
+        """
+        animation_functions.finalize_move_all_rows_up(self)
+
+    def initialize_deckname_selected_animation(self) -> None:
+        """
+        Uses animation_functions.initialize_deckname_selected_animation
+        """
+        animation_functions.initialize_deckname_selected_animation(self)
+
+    def deckname_selected_animation(self) -> None:
+        """
+        Uses animation_functions.deckname_selected_animation
+        """
+        animation_functions.deckname_selected_animation(self)
+
+    def finalize_deckname_selected_animation(self) -> None:
+        """
+        Uses animation_functions.finalize_deckname_selected_animation
+        """
+        animation_functions.finalize_deckname_selected_animation(self)
+
+    def initialize_menu_button_selected_animation(self) -> None:
+        """
+        Uses animation_functions.initialize_menu_button_selected_animation
+        """
+        animation_functions.initialize_menu_button_selected_animation(self)
+
+    def menu_button_selected_animation(self) -> None:
+        """
+        Uses animation_functions.menu_button_selected_animation
+        """
+        animation_functions.menu_button_selected_animation(self)
+
+    def finalize_menu_button_selected_animation(self) -> None:
+        """
+        Uses animation_functions.finalize_menu_button_selected_animation
+        """
+        animation_functions.finalize_menu_button_selected_animation(self)
+
+    def initialize_deck_renaming_frame(self) -> None:
+        """
+        Uses animation_functions.initialize_deck_renaming_frame
+        """
+        animation_functions.initialize_deck_renaming_frame(self)
+
+
+    def initialize_deck_creation_frame(self) -> None:
+        """
+        Uses animation_functions.initialize_deck_creation_frame
+        """
+        animation_functions.initialize_deck_creation_frame(self)
+
+    def finalize_deck_creation_frame(self) -> None:
+        """
+        Uses animation_functions.finalize_deck_creation_frame
+        """
+        animation_functions.finalize_deck_creation_frame(self)
+
+    def card_pressed_animation(self) -> None:
+        """
+        Uses animation_functions.card_pressed_animation
+        """
+        animation_functions.card_pressed_animation(self)
+
+    def initialize_card_snapback_animation(self) -> None:
+        """
+        Uses animation_functions.initialize_card_snapback_animation
+        """
+        animation_functions.initialize_card_snapback_animation(self)
+
+    def card_snapback_animation(self) -> None:
+        """
+        Uses animation_functions.card_snapback_animation
+        """
+        animation_functions.card_snapback_animation(self)
+
+    def finalize_card_snapback_animation(self) -> None:
+        """
+        Uses animation_functions.finalize_card_snapback_animation
+        """
+        animation_functions.finalize_card_snapback_animation(self)
 
     # ==================================
     # CARD MOVING
@@ -2446,7 +1809,7 @@ class RenderableCardListviewer(Frame):
 
             if (current_amount + amount) > max_selected:
 
-                self.fading_info_text_frame.set_info_text(RenderableCardListviewer.GET_MAX_SELECTED_CARDS_REACHED_INFO_TEXT(current_amount, max_selected))
+                self.fading_info_text_frame.set_info_text(self.GET_MAX_SELECTED_CARDS_REACHED_INFO_TEXT(current_amount, max_selected))
             else:
 
                 # select all
