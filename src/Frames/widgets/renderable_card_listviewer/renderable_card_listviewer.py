@@ -95,6 +95,7 @@ from Frames.widgets.renderable_card_listviewer import tick_function
 from Frames.widgets.renderable_card_listviewer import keypress_functions
 from Frames.widgets.renderable_card_listviewer import animation_functions
 from Frames.widgets.renderable_card_listviewer import card_moving_functions
+from Frames.widgets.renderable_card_listviewer import card_selection_functions
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.group_functions\
@@ -1494,52 +1495,11 @@ class RenderableCardListviewer(Frame):
 
     def initialize_cardinfo_frame(self) -> None:
         """
+        Uses animation_functions.initialize_cardinfo_frame
+
         Initializes the cardinfo frame by sliding in.
         """
-
-        # getting the class and most specific info
-        cclass: Type[PlaysetEntity] = self.main_list_cards[self.selected_card_index][0]
-        # getting the info class
-        cinfo: Renderable_CardInfo = cclass.info()
-        cinfo_class: Type[Renderable_CardInfo] = type(cinfo)
-        # now getting the most specific cardinfo class
-        cinfo_frame_class: Type[CardinfoFrame] = map_cardinfo_to_info_frame(
-            cinfo_class=cinfo_class)
-        # now initializing the cardinfo
-        if issubclass(cinfo_frame_class, ExplorerInfoFrame):
-            # special initialization
-            self.cardinfo_frame = cinfo_frame_class(
-                explorer_enum=cinfo.card_enum,
-                modules=self.modules,
-                frame_dim=pygame.Rect(0, 0, self.width, self.height),
-                parent_frame=self,
-                focus_group=self.focus_group,
-                has_focus=True,
-
-                shown_side=CardinfoFrame.RIGHT_SIDE,
-                start_position=(self.width // 2, 0),
-                end_position=(0, 0),
-                slide_duration=self.palette.cardinfo_frame_sliding_duration
-            )
-
-        elif issubclass(cinfo_frame_class, CardinfoFrame):
-            # normal cardinfo frame initialization
-            self.cardinfo_frame = cinfo_frame_class(
-                cardinfo=cinfo,
-                frame_dim=pygame.Rect(0, 0, self.width, self.height),
-                parent_frame=self,
-                focus_group=self.focus_group,
-                has_focus=True,
-
-                shown_side=CardinfoFrame.RIGHT_SIDE,
-                start_position=(self.width // 2, 0),
-                end_position=(0, 0),
-                slide_duration=self.palette.cardinfo_frame_sliding_duration
-            )
-
-        # sliding in, and setting state
-        self.cardinfo_frame.start_sliding_in()
-        self.state = CARDINFO_SLIDING_IN
+        animation_functions.initialize_cardinfo_frame(self)
 
     # ==================================
     # CARD SELECTION
@@ -1547,6 +1507,8 @@ class RenderableCardListviewer(Frame):
 
     def card_selection_triggered(self, select_all: bool = False) -> None:
         """
+        Uses card_selection_functions.card_selection_triggered
+
         When a card is supposed to be selected during
         cardselection state.
 
@@ -1554,93 +1516,12 @@ class RenderableCardListviewer(Frame):
         inside the group will be selected if the
         current card is not selected, otherwise unselected.
         """
-        cgroup: group_t = self.groups[self.shown_group]
-        # getting max selection amount
-        max_selected: int = Cardgroup.max_cards_selected(cgroup)
-
-        if self.shown_group not in self.selection_state_selected_indices:
-            self.selection_state_selected_indices[self.shown_group] = {}
-            self.selection_state_selected_indices[self.shown_group][SELECTED_CARDS_AMOUNT_KEY] = 0
-
-        gsdict = self.selection_state_selected_indices[self.shown_group]
-        current_amount = gsdict[SELECTED_CARDS_AMOUNT_KEY]
-
-        # getting the main list index
-        mlist_idx = self.main_list_cards_dict[self.selected_card_index][0]
-
-        cardclass: Type[Renderable_CardInfo] = self.main_list_cards[mlist_idx][0]
-
-        amount: int = -1  # amount of cards selected.
-
-        select_state: bool = False
-
-        if self.selected_card_index in gsdict:
-            select_state = gsdict[self.selected_card_index]
-
-        if select_all:
-
-            amount = 0
-            for i in range(self.n_cards_shown):
-
-                cmain_idx: int = self.main_list_cards_dict[i][0]
-                cclass: Type[Renderable_CardInfo] = self.main_list_cards[cmain_idx][0]
-
-                gs_state: bool = False
-                if i in gsdict:
-                    gs_state = gsdict[i]
-
-                if cclass == cardclass and gs_state != select_state:  # we want a select change
-                    amount += self.main_list_cards[cmain_idx][1]
-
-        else:
-            amount = self.main_list_cards[mlist_idx][1]
-
-        if self.selected_card_index not in gsdict\
-                or not gsdict[self.selected_card_index]:
-
-            if (current_amount + amount) > max_selected:
-
-                self.fading_info_text_frame.set_info_text(self.GET_MAX_SELECTED_CARDS_REACHED_INFO_TEXT(current_amount, max_selected))
-            else:
-
-                # select all
-                if select_all:
-
-                    for i in range(self.n_cards_shown):
-
-                        cmain_idx: int = self.main_list_cards_dict[i][0]
-                        cclass: Type[Renderable_CardInfo] = self.main_list_cards[cmain_idx][0]
-
-                        if cclass == cardclass:
-                            gsdict[i] = True
-
-                else:
-                    gsdict[self.selected_card_index] = True
-
-                gsdict[SELECTED_CARDS_AMOUNT_KEY] += amount
-                self.raise_prerender_flag()
-
-        else:
-
-            # select all
-            if select_all:
-
-                for i in range(self.n_cards_shown):
-
-                    cmain_idx: int = self.main_list_cards_dict[i][0]
-                    cclass: Type[Renderable_CardInfo] = self.main_list_cards[cmain_idx][0]
-
-                    if cclass == cardclass:
-                        gsdict[i] = False
-
-            else:
-                gsdict[self.selected_card_index] = False
-
-            gsdict[SELECTED_CARDS_AMOUNT_KEY] -= amount
-            self.raise_prerender_flag()
+        card_selection_functions.card_selection_triggered(self, select_all=select_all)
 
     def get_selected_cards(self) -> dict[str, dict[Type[Renderable_CardInfo], int]]:
         """
+        Uses card_selection_functions.get_selected_cards
+
         Returns a dictionary like:
 
         {
@@ -1652,32 +1533,7 @@ class RenderableCardListviewer(Frame):
         which is the selected cards, grouped by groupname and mapped to
         the amount of the same class selected.
         """
-
-        cards_dict: dict[str, dict[Type[Renderable_CardInfo], int]] = {}
-
-        for (groupname, select_dict) in self.selection_state_selected_indices.items():
-
-            new_dict: dict[Type[Renderable_CardInfo], int] = {}
-
-            for (id_index, select_state) in select_dict.items():
-
-                if id_index == SELECTED_CARDS_AMOUNT_KEY:
-                    continue
-                # map it to the main list index if it is a selected card
-                if select_state:
-                    main_list_idx: int = self.main_list_cards_dict[id_index][0]
-
-                    cclass, _ = self.main_list_cards[main_list_idx]
-
-                    if cclass not in new_dict:
-                        new_dict[cclass] = 0
-
-                    new_dict[cclass] += 1
-
-            if len(new_dict) > 0:
-                cards_dict[groupname] = new_dict
-
-        return cards_dict
+        return card_selection_functions.get_selected_cards(self)
 
     # ==================================
     # GROUP IMPORTING

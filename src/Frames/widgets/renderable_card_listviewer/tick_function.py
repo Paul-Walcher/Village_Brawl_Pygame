@@ -10,6 +10,11 @@ from event_queue_manager import Event
 from constants import KeyAlternatives
 from Frames.frame import Frame
 from Frames.widgets.popup import Popup
+from Frames.cardinfo_frames import (
+                                        CardinfoFrame,
+                                        ExplorerInfoFrame,
+                                        map_cardinfo_to_info_frame
+                                    )
 
 from Frames.widgets.renderable_card_listviewer.states import *
 

@@ -12,9 +12,18 @@ from constants import fequal
 
 from Frames.widgets.renderable_card_listviewer.states import *
 from Frames.widgets.renderable_card_listviewer.focused_text_input_frame import FocusedTextInputFrame
+from templates.playset_entity import PlaysetEntity
+from templates.renderable_cardinfo import Renderable_CardInfo
+from Frames.cardinfo_frames import (
+                                        CardinfoFrame,
+                                        ExplorerInfoFrame,
+                                        map_cardinfo_to_info_frame
+                                    )
+
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.renderable_card_listviewer import RenderableCardListviewer
+    from templates.renderable_cardinfo import Renderable_CardInfo
 
 def initialize_move_one_row_up(rclv: RenderableCardListviewer) -> None:
 
@@ -333,3 +342,52 @@ def finalize_card_snapback_animation(rclv: RenderableCardListviewer) -> None:
         rclv.long_enter_pressed()
     else:
         rclv.enter_pressed()
+
+def initialize_cardinfo_frame(rclv: RenderableCardListviewer) -> None:
+    """
+    Initializes the cardinfo frame by sliding in.
+    """
+
+    # getting the class and most specific info
+    cclass: Type[PlaysetEntity] = rclv.main_list_cards[rclv.selected_card_index][0]
+    # getting the info class
+    cinfo: Renderable_CardInfo = cclass.info()
+    cinfo_class: Type[Renderable_CardInfo] = type(cinfo)
+    # now getting the most specific cardinfo class
+    cinfo_frame_class: Type[CardinfoFrame] = map_cardinfo_to_info_frame(
+        cinfo_class=cinfo_class)
+    # now initializing the cardinfo
+    if issubclass(cinfo_frame_class, ExplorerInfoFrame):
+        # special initialization
+        rclv.cardinfo_frame = cinfo_frame_class(
+            explorer_enum=cinfo.card_enum,
+            modules=rclv.modules,
+            frame_dim=pygame.Rect(0, 0, rclv.width, rclv.height),
+            parent_frame=rclv,
+            focus_group=rclv.focus_group,
+            has_focus=True,
+
+            shown_side=CardinfoFrame.RIGHT_SIDE,
+            start_position=(rclv.width // 2, 0),
+            end_position=(0, 0),
+            slide_duration=rclv.palette.cardinfo_frame_sliding_duration
+        )
+
+    elif issubclass(cinfo_frame_class, CardinfoFrame):
+        # normal cardinfo frame initialization
+        rclv.cardinfo_frame = cinfo_frame_class(
+            cardinfo=cinfo,
+            frame_dim=pygame.Rect(0, 0, rclv.width, rclv.height),
+            parent_frame=rclv,
+            focus_group=rclv.focus_group,
+            has_focus=True,
+
+            shown_side=CardinfoFrame.RIGHT_SIDE,
+            start_position=(rclv.width // 2, 0),
+            end_position=(0, 0),
+            slide_duration=rclv.palette.cardinfo_frame_sliding_duration
+        )
+
+    # sliding in, and setting state
+    rclv.cardinfo_frame.start_sliding_in()
+    rclv.state = CARDINFO_SLIDING_IN
