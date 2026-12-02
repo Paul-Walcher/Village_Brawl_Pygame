@@ -53,6 +53,7 @@ CARDINFO_SHOWN: id_t = R_ID()  # in this state, the cardinfo is shown
 CARDINFO_SLIDING_OUT: id_t = R_ID()  # the cardinfo is sliding out.
 
 SEARCHING_ACTIVE: id_t = R_ID()
+SEARCHING_TEXTINPUT_FOCUSED: id_t = R_ID() #for when the textinput is focused in searching
 
 # ==================================
 # VIEW STATES

@@ -10,6 +10,7 @@ from event_queue_manager import Event
 from constants import KeyAlternatives
 from Frames.frame import Frame
 from Frames.widgets.popup import Popup
+from Frames.widgets.text_input import TextInput
 from Frames.cardinfo_frames import (
                                         CardinfoFrame,
                                         ExplorerInfoFrame,
@@ -33,6 +34,15 @@ def tick(rclv: RenderableCardListviewer) -> None:
         return None
 
     rclv.fading_info_text_frame.tick()
+
+    if rclv.searching_active:
+        rclv.searching_text_input.tick()
+
+        for event in rclv.searching_text_input.poll_events():
+
+            if event.type == Frame.EventTypes.VISUAL_UPDATE:
+                rclv.raise_prerender_flag()
+
 
     if rclv.is_focused():
 

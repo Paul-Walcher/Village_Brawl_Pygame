@@ -126,8 +126,8 @@ def renderable_card_listviewer_rerender(rclv: RenderableCardListviewer) -> None:
     rclv.border_height = int(rclv.palette.border_frame_margin * rclv.height)
     # the inner area is the frame inside without the border
     rclv.inner_area = pygame.Rect(
-        rclv.x + rclv.border_width,
-        rclv.y + rclv.border_height,
+        rclv.border_width,
+        rclv.border_height,
         rclv.width - 2*rclv.border_width,
         rclv.height - 2*rclv.border_height
 
@@ -250,6 +250,20 @@ def renderable_card_listviewer_rerender(rclv: RenderableCardListviewer) -> None:
     rclv.inner_menu_label_frame = rclv.menu_label_frame.copy()
     rclv.inner_menu_label_frame = graphics.apply_margins(
         rclv.inner_menu_label_frame, rclv.palette.menu_palette.menu_label_inner_hmargin, rclv.palette.menu_palette.menu_label_inner_vmargin)
+
+    """
+    -----------------------------------------
+    SEARCHING WIDGETS
+    -----------------------------------------
+    """
+
+    searching_split_percentages: list[float] = [0.2, 0.1, 0.7]
+    #the percentages for the searching widgets.
+    inner_menu_rect: pygame.Rect = graphics.position_relative(rclv.menu_label_frame, rclv.inner_menu_label_frame)
+
+    rclv.searching_description_text_frame_dim,\
+    searching_distance,\
+    rclv.searching_text_input_frame_dim = graphics.split_rect_horizontally(inner_menu_rect, percentages=searching_split_percentages)
 
     """
     -----------------------------------------
@@ -380,6 +394,11 @@ def renderable_card_listviewer_prerender(rclv: RenderableCardListviewer) -> None
             rclv.menu_label_surface.blit(surf, pos)
         for surf, pos in rclv.decksize_rendered_and_positions:
             rclv.menu_label_surface.blit(surf, pos)
+
+    else:
+        #searching is active
+        graphics.render_rendered_surface_position_tuples(rclv.menu_label_surface, rclv.searching_description_text)
+        rclv.searching_text_input.render(rclv.menu_label_surface)
 
     # bliting the widgets onto the label
     rclv.surface.blit(rclv.menu_label_surface, rclv.menu_label_surface_pos)
@@ -1092,3 +1111,27 @@ def create_searching_widgets(rclv: RenderableCardListviewer) -> None:
     """
     Creates the widgets used for searching.
     """
+
+    #getting the frame dims
+
+    rclv.searching_text_input = TextInput(
+                                            frame_dim=rclv.searching_text_input_frame_dim,
+                                            parent_frame=rclv,
+                                            focus_group=rclv.focus_group,
+                                            has_focus=False
+                                            )
+
+    sp_color: color_t = rclv.palette.menu_palette.group_name_color
+    searching_page: colored_page_t = [
+                                        [("Searching in", sp_color)],
+                                        [(f"{rclv.shown_group}...", sp_color)]
+                                        ]
+
+    rclv.searching_description_text = graphics.render_page_from_chars_color(
+                                                                            font=rclv.palette.font,
+                                                                            page=searching_page,
+                                                                            frame=rclv.searching_description_text_frame_dim,
+                                                                            centered=True,
+                                                                            vertical_centered=True
+                                                                            )
+    rclv.raise_prerender_flag()

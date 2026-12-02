@@ -213,6 +213,7 @@ def handle_dropdown_menu_selection(rclv: RenderableCardListviewer, event: pygame
             elif full_trace[0] == MENU_OPTIONS.START_SEARCH_KEY:
 
                 rclv.initialize_searching()
+                rclv.raise_prerender_flag()
 
             elif full_trace[0] == MENU_OPTIONS.MAIN_LIST_STATE_INFO_PANEL_KEY:
 

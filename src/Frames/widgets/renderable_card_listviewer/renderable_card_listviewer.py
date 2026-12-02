@@ -788,9 +788,17 @@ class RenderableCardListviewer(Frame):
         """
         Textinput used for searching.
         """
+        self.searching_text_input_frame_dim: pygame.Rect = None
+        """
+        The frame dim for the text input shown whilst searching.
+        """
         self.searching_description_text: rendered_surface_position_tuples_t = None
         """
         The text with the description text for searching.
+        """
+        self.searching_description_text_frame_dim: pygame.Rect = None
+        """
+        Frame dimension used for the description text whilst searching.
         """
         self.searching_active: bool = False
         """
@@ -988,10 +996,24 @@ class RenderableCardListviewer(Frame):
         """
         @override on_focus_gained.
         """
+        try:
+            # state change
+            if lost_focus_frame is self.group_deletion_popup:
+                self.state = MAIN_LIST_FOCUSED
 
-        # state change
-        if lost_focus_frame is self.group_deletion_popup:
-            self.state = MAIN_LIST_FOCUSED
+            elif self.searching_active:
+
+                if lost_focus_frame is self.searching_text_input:
+                    self.state = MAIN_LIST_FOCUSED
+
+                    if Cardgroup.groupsize(self.groups[self.shown_group]) > 0:
+                        self.selected_card_index = 0
+
+                    self.key_clock.start()
+                    self.raise_prerender_flag()
+
+        except AttributeError as ae:
+            pass
 
     @override
     def on_focus_lost(self, gained_focus_frame: Frame) -> None:
@@ -1285,7 +1307,8 @@ class RenderableCardListviewer(Frame):
             GROUP_DELETION_POPUP_SHOWN,
             GROUP_IMPORTING_POPUP_SHOWN,
             CARDINFO_SLIDING_IN,
-            CARDINFO_SLIDING_OUT
+            CARDINFO_SLIDING_OUT,
+            SEARCHING_TEXTINPUT_FOCUSED
         )
 
         return (

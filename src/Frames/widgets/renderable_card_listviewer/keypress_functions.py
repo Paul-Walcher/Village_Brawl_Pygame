@@ -89,6 +89,11 @@ def up_pressed(rclv: RenderableCardListviewer):
         if rclv.selected_card_index < rclv.palette.cards_per_line:
             if not rclv.card_moving_active and not rclv.searching_active:
                 rclv.state = MENU_BUTTON_FOCUSED
+            elif rclv.searching_active:
+                rclv.state = SEARCHING_TEXTINPUT_FOCUSED
+                #clearing the event queue
+                rclv.clear_pygame_events()
+                rclv.searching_text_input.focus()
         elif (rclv.selected_card_index - rclv.palette.cards_per_line) not in [x[1] for x in rclv.rendered_card_previews]:
             rclv.state = MOVING_ONE_ROW_UP
             rclv.initialize_move_one_row_up()
