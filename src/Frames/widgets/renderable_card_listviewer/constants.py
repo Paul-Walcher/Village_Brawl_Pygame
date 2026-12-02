@@ -3,7 +3,11 @@ This file provides constants for use
 in renderable_card_listviewer.
 """
 
+from __future__ import annotations
+from typing import Type, Any, Callable
+
 EMPTY_CHAR = "\u200b"
+EC_LEN: int = len(EMPTY_CHAR)
 
 # full cardlist name key
 FULL_CARDLIST_NAME: str = f"{EMPTY_CHAR}Full Cardlist{EMPTY_CHAR}"
@@ -17,3 +21,7 @@ SHADOW_CACHE_LIMIT: int = 64
 SUBFRAME_FOCUS_GROUP: str = f"{EMPTY_CHAR}Subframe Focus Group{EMPTY_CHAR}"
 #the key for the group used for displaying the search
 SEARCH_GROUP_KEY: str = f"{EMPTY_CHAR}SEARCH{EMPTY_CHAR}"
+
+IS_MISSING_KEYNAME: Callable[[str], bool] = lambda kname: kname.startswith(f"{EMPTY_CHAR}missing_") and kname.endswith(f"{EMPTY_CHAR}")
+MISSING_KEYNAME: Callable[[str], str] = lambda kname: f"{EMPTY_CHAR}missing_{kname}{EMPTY_CHAR}"
+MISSING_KEYNAME_TO_PATH: Callable[[str], str] = lambda mkname: mkname[EC_LEN + len("missing_"): -1 + 1 - EC_LEN]

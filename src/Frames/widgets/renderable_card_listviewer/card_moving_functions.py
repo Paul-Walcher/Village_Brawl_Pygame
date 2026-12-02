@@ -23,6 +23,9 @@ def initialize_card_moving(rclv: RenderableCardListviewer) -> None:
     if not rclv.group_feature_state.card_moving_enabled:
         return
 
+    if rclv.searching_active:
+        return
+
     rclv.moving_indices = OrderedDict()
     rclv.moving_indices[rclv.selected_card_index] = True
 

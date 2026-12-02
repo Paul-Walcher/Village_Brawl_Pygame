@@ -804,6 +804,16 @@ class RenderableCardListviewer(Frame):
         """
         If searching is active or not.
         """
+        self.missing_cards_from_full_cardlist_indices: set[int] = None
+        """
+        The list of indices that are missing but present in the
+        full cardlist and need to be grayed out
+        whilst searching.
+        """
+        self.searched_group: str = None
+        """
+        Reference to the group being searched.
+        """
 
         # ==================================
         # TIME CONTROL
@@ -1004,10 +1014,8 @@ class RenderableCardListviewer(Frame):
             elif self.searching_active:
 
                 if lost_focus_frame is self.searching_text_input:
-                    self.state = MAIN_LIST_FOCUSED
-
-                    if Cardgroup.groupsize(self.groups[self.shown_group]) > 0:
-                        self.selected_card_index = 0
+                    self.state = NOTHING_FOCUSED
+                    self.selected_card_index = -1
 
                     self.key_clock.start()
                     self.raise_prerender_flag()
@@ -1657,6 +1665,17 @@ class RenderableCardListviewer(Frame):
         searching.
         """
         rendering.create_searching_widgets(self)
+
+    def create_searchgroup(
+                            self,
+                            searchstring: str = "",
+                            full_cardlist_included: bool = False
+                            ) -> None:
+        """
+        Uses card_searching_functions.create_searchgroup
+        """
+
+        card_searching_functions.create_searchgroup(self, searchstring=searchstring, full_cardlist_included=full_cardlist_included)
 
     # ==================================
     # GROUP DELETION

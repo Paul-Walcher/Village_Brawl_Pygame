@@ -55,6 +55,7 @@ def renderable_card_listviewer_rerender(rclv: RenderableCardListviewer) -> None:
     rclv.selection_state_selected_indices = {}
 
     rclv.searching_active = False
+    rclv.missing_cards_from_full_cardlist_indices = None
     #now we fill the mappings for the search
     rclv.playset_entity_to_cinfo = {}
     rclv.tag_to_playset_entities = {}
@@ -497,7 +498,7 @@ def renderable_card_listviewer_recalculate_main_list_positions(
         gcards = []
         gcardorder: cardorder_t = Cardgroup.cardorder(group=rclv.groups[rclv.shown_group])
 
-        if rclv.main_list_view_state == SHOW_EACH_CARD:
+        if rclv.main_list_view_state == SHOW_EACH_CARD or rclv.main_list_view_state == SHOW_SEARCH:
             # give each card its own entry
             gcards = []
 
@@ -531,6 +532,9 @@ def renderable_card_listviewer_recalculate_main_list_positions(
 
         rclv.selected_card_index = 0
         rclv.main_list_yscroll = 0
+
+    if rclv.main_list_view_state == SHOW_SEARCH:
+        rclv.missing_cards_from_full_cardlist_indices = set()
 
     # rendering all cards, and adding their position
     rclv.subtext_width = 0
@@ -587,6 +591,17 @@ def renderable_card_listviewer_recalculate_main_list_positions(
     Creating and assigning card previews.
     """
 
+    searched_group_cardlist: cardlist_t = None
+    current_search_group_cardlist: cardlist_t = None
+    searching_missing_dict: dict[ Type[PlaysetEntity], int ] = None
+
+    #to calculate which indices need to be shown as missing
+    if rclv.searching_active:
+
+        searched_group_cardlist = Cardgroup.cardlist(rclv.groups[rclv.searched_group])
+        current_search_group_cardlist = Cardgroup.cardlist(rclv.groups[rclv.shown_group]) #shown group is the search group
+        searching_missing_dict = {cclass: 0 for cclass in current_search_group_cardlist.keys()}
+
     for cardclass, amount in rclv.main_list_cards:
 
         if amount == 0:
@@ -623,7 +638,16 @@ def renderable_card_listviewer_recalculate_main_list_positions(
                      rclv.main_list_cwidth // 2 if rclv.palette.cards_per_line == 1 else 0)
                 cy += rclv.main_list_cheight + rclv.main_list_vseparator_size
 
-        elif rclv.main_list_view_state == SHOW_EACH_CARD:
+        elif rclv.main_list_view_state == SHOW_EACH_CARD or rclv.main_list_view_state == SHOW_SEARCH:
+
+            #getting the max in the saved search group
+
+            if rclv.main_list_view_state == SHOW_SEARCH:
+                #look for missing indices
+                if searching_missing_dict[cardclass] >= searched_group_cardlist[cardclass]:
+                    rclv.missing_cards_from_full_cardlist_indices.add(card_id_index)
+
+                searching_missing_dict[cardclass] += 1 #amount is 1
 
             for cardcp in range(amount):
 
@@ -808,8 +832,15 @@ def renderable_card_listviewer_render_individual_card(
                 img_render_width = selected_image_width
                 img_render_height = selected_image_height
 
+
+    keystr: str = cinfo.card_image_path
+
+    if rclv.main_list_view_state == SHOW_SEARCH:
+        if id_index in rclv.missing_cards_from_full_cardlist_indices:
+            keystr = MISSING_KEYNAME(keystr)
+
     image_key = (
-        cinfo.card_image_path,
+        keystr,
         img_render_width,
         img_render_height
     )
@@ -822,6 +853,10 @@ def renderable_card_listviewer_render_individual_card(
             cinfo.card_image_path,
             img_size_rect
         )
+
+        if IS_MISSING_KEYNAME(keystr):
+            img_surf = pygame.transform.grayscale(img_surf)
+
         # correcting the position
         cached_image = (img_surf, pos)
         rclv.card_render_cache[image_key] = cached_image

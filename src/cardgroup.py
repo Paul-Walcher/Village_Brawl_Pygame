@@ -237,6 +237,37 @@ class Cardgroup:
 
         return ret
 
+    @staticmethod
+    def merge_cardlists(
+                        cardlist1: cardlist_t, cardorder1: cardorder_t,
+                        cardlist2: cardlist_t, cardorder2: cardorder_t
+                        ) -> tuple[cardlist_t, cardorder_t]:
+        """
+        Merges the two cardlists with the given orders,
+        2 will be appended onto 1.
+        """
+
+        new_cardlist: cardlist_t = {}
+        new_cardorder: cardorder_t = []
+
+        for (cclass, amount) in cardlist1.items():
+
+            if (cclass not in new_cardlist):
+                new_cardlist[cclass] = 0
+
+            new_cardlist[cclass] += amount
+
+        for (cclass, amount) in cardlist2.items():
+
+            if (cclass not in new_cardlist):
+                new_cardlist[cclass] = 0
+
+            new_cardlist[cclass] += amount
+
+        new_cardorder = cardorder1 + cardorder2
+
+        return (new_cardlist, new_cardorder)
+
     #==========================
     # GETTER AND SETTER FUNCTIONS GROUP
     #==========================
