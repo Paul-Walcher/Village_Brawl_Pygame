@@ -268,6 +268,13 @@ class Cardgroup:
 
         return (new_cardlist, new_cardorder)
 
+    @staticmethod
+    def cardorder_from_cardlist(cardlist: cardlist_t) -> cardorder_t:
+        """
+        Creates a random cardorder from the given cardlist.
+        """
+        return [(cclass, amount) for (cclass, amount) in cardlist.items()]
+
     #==========================
     # GETTER AND SETTER FUNCTIONS GROUP
     #==========================

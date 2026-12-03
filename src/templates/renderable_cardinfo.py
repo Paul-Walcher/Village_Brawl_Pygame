@@ -195,6 +195,12 @@ class Renderable_CardInfo:
         Number of pages in the colored description. Is -1 if self._colored_description_pages is None.
         """
 
+    def identifier(self) -> identifier_t:
+        """
+        Returns the identifier.
+        """
+        return (self.card_enum, self.type_enum)
+
     def add_tag(self, tag: Tag_Template) -> None:
         """
         Adds the given tag to the existing tags.

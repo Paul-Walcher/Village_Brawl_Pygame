@@ -110,6 +110,7 @@ if TYPE_CHECKING:
 
     from Frames.widgets.renderable_card_listviewer.sorting_functions\
     import cardlist_sorting_function_t
+    from templates.type_enums import (card_enum_t, type_enum_t, identifier_t)
 
 # TODO
 #
@@ -779,6 +780,10 @@ class RenderableCardListviewer(Frame):
         self.tag_to_playset_entities: dict[ Type[Tag_Template], set[Type[PlaysetEntity]] ] = {}
         """
         Maps for each tag all its playset entities.
+        """
+        self.identifier_to_playset_entity: dict[ identifier_t, Type[PlaysetEntity] ] = {}
+        """
+        Maps the identifier to the playset entity.
         """
         self.main_list_cards_search_copy: list[tuple[Type[PlaysetEntity], int]] = None
         """
@@ -1668,14 +1673,26 @@ class RenderableCardListviewer(Frame):
 
     def create_searchgroup(
                             self,
-                            searchstring: str = "",
-                            full_cardlist_included: bool = False
+                            searchstring: str = ""
                             ) -> None:
         """
         Uses card_searching_functions.create_searchgroup
         """
 
-        card_searching_functions.create_searchgroup(self, searchstring=searchstring, full_cardlist_included=full_cardlist_included)
+        card_searching_functions.create_searchgroup(self, searchstring=searchstring)
+
+    def search_cards(
+                        self,
+                        cardlist: cardlist_t,
+                        searchstring: str = ""
+                        ) -> tuple[cardlist_t, cardorder_t]:
+        """
+        Uses card_searching_functions.search_cards
+
+        Returns the cards in the searchgroup that fall under the pattern
+        of searchstring.
+        """
+        return card_searching_functions.search_cards(self, cardlist=cardlist, searchstring=searchstring)
 
     # ==================================
     # GROUP DELETION

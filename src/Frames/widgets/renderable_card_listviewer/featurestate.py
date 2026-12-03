@@ -22,10 +22,10 @@ class FeatureState:
 
         #if card moving is enabled
         self.card_moving_enabled: bool = True
-
         # if the info panel for the main list is shown,
         self.main_list_state_info_panel_shown: bool = True
-
         # info state is always enabled, but if selection is possible
         #this should be true
         self.selection_main_list_state_enabled: bool = True
+        # if searching while typing is enabled
+        self.search_while_typing: bool = True

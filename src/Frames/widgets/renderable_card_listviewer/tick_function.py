@@ -42,6 +42,12 @@ def tick(rclv: RenderableCardListviewer) -> None:
 
             if event.type == Frame.EventTypes.VISUAL_UPDATE:
                 rclv.raise_prerender_flag()
+            elif event.type == TextInput.EventTypes.TEXT_CHANGED:
+                if rclv.group_feature_state.search_while_typing:
+                    rclv.create_searchgroup(
+                                                searchstring=rclv.searching_text_input.get_text()
+                                                )
+                    rclv.reload_current_group(keep_current_state=False)
 
 
     if rclv.is_focused():

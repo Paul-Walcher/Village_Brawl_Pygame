@@ -59,6 +59,7 @@ def renderable_card_listviewer_rerender(rclv: RenderableCardListviewer) -> None:
     #now we fill the mappings for the search
     rclv.playset_entity_to_cinfo = {}
     rclv.tag_to_playset_entities = {}
+    rclv.identifier_to_playset_entity = {}
 
     for groupname in rclv.groups:
 
@@ -66,9 +67,12 @@ def renderable_card_listviewer_rerender(rclv: RenderableCardListviewer) -> None:
 
         for ple in gclist.keys():
 
+            cinfo: Renderable_CardInfo = ple.info()
+
+            rclv.identifier_to_playset_entity[cinfo.identifier()] = ple
 
             if ple not in rclv.playset_entity_to_cinfo:
-                rclv.playset_entity_to_cinfo[ple] = ple.info()
+                rclv.playset_entity_to_cinfo[ple] = cinfo
 
             for tag in rclv.playset_entity_to_cinfo[ple].tags:
 
