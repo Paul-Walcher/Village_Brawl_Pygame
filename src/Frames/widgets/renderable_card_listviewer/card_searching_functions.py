@@ -77,6 +77,14 @@ def create_searchgroup(
 
     full_cardlist_included = False
 
+    #full cardlist search
+    for flag in SEARCH_WITH_FULL_CARDLIST_FLAGS:
+
+        res: re.Match = re.search(flag, searchstring)
+        if res:
+            searchstring = re.sub(flag, "", searchstring, count=1)
+            full_cardlist_included = True
+
     scardlist: cardlist_t = Cardgroup.cardlist(rclv.groups[rclv.searched_group])
     scardorder: cardorder_t = Cardgroup.cardorder(rclv.groups[rclv.searched_group])
 
@@ -120,18 +128,126 @@ def search_cards(
 
     new_cardlist: cardlist_t = {}
 
+    tag_patterns: list[str] = [] #includes the group found in SEARCH_TAG_PATTERN
+    tag_attribute_patterns: list[tuple[str, str, str, str]] = [] #(tag_name, attribute_name, comparator, attribute_value)
+
     if not searchstring:
         return (Cardgroup.copy_cardlist(cardlist), Cardgroup.cardorder_from_cardlist(cardlist))
 
-    #searching by name
-    for (ple, amount) in cardlist.items():
+    #removing whitespaces
+    searchstring = re.sub(REMOVE_WHITESPACE_PATTERN, "", searchstring)
 
-        cinfo: Renderable_CardInfo = ple.info()
+    ignore_case: bool = False
+
+    for flag in SEARCH_IGNORE_CASE_FLAGS:
         try:
-            res = re.search(searchstring, graphics.page_to_str(cinfo.name))
+            res: re.Match = re.search(flag, searchstring)
             if res:
-                new_cardlist[ple] = amount
+                searchstring = re.sub(flag, "", searchstring, count=1)
+                ignore_case = True
         except re.PatternError:
             pass
+
+    #adding tag searches
+    tag_pattern_found = True
+    while tag_pattern_found:
+
+        try:
+            res: re.Match = re.search(SEARCH_TAG_PATTERN, searchstring)
+            att_res: re.Match = re.search(SEARCH_TAG_ATTRIBUTE_PATTERN, searchstring)
+
+            if att_res:
+                tag_attribute_patterns.append( (att_res.group(1), att_res.group(2), att_res.group(3), att_res.group(4)) )
+                searchstring = re.sub(SEARCH_TAG_ATTRIBUTE_PATTERN, "", searchstring)
+            elif res:
+                tag_patterns.append(res.group(1))
+                searchstring = re.sub(SEARCH_TAG_PATTERN, "", searchstring)
+            else:
+                tag_pattern_found = False
+        except re.PatternError:
+            tag_pattern_found = False
+
+    #again
+    try:
+
+        searchstring = re.sub(REMOVE_WHITESPACE_PATTERN, "", searchstring)
+
+    except re.PatternError:
+        pass
+
+    search_flags: int = 0
+
+    if ignore_case:
+        search_flags = search_flags | re.I
+
+    if not searchstring and (len(tag_patterns) > 0 or len(tag_attribute_patterns) > 0):
+        #search by tags only
+        for tag_pattern in tag_patterns:
+            for (tag, ple_set) in rclv.tag_to_playset_entities.items():
+
+                str_enum: str = Tag_Template.tag_to_enum[tag]
+
+                try:
+                    res: re.Pattern = re.search(tag_pattern, str_enum)
+
+                    if res:
+                        for ple in ple_set:
+                            new_cardlist[ple] = cardlist[ple]
+                except re.PatternError:
+                    pass
+
+        for tag_pattern in tag_attribute_patterns:
+            tag_name, attribute_name, comparator, attribute_value = tag_pattern
+            for (tag, ple_set) in rclv.tag_to_playset_entities.items():
+
+                str_enum: str = Tag_Template.tag_to_enum[tag]
+
+                try:
+                    res: re.Pattern = re.search(tag_pattern, str_enum)
+
+                    if res:
+                        for ple in ple_set:
+
+                            cinfo: Renderable_CardInfo = ple.info()
+
+                            #checking the tags
+                            tag_instances: list[Tag_Template] = [] #the instances of the tags matching the type
+                            for tag_instance in cinfo.tags:
+
+                                if type(tag_instance) == tag:
+                                    tag_instances.append(tag_instance)
+
+                            #now if any attribute matches, add the card
+                            attr_matched: bool = False
+
+                            for inst in tag_instances:
+
+                                inst_vars = vars(inst)
+                                if attribute_name not in inst_vars:
+                                    continue
+
+                                if comparator == "=":
+
+                                    attr_val = str(inst_vars[attribute_name])
+                                    
+
+
+                            new_cardlist[ple] = cardlist[ple]
+                except re.PatternError:
+                    pass
+
+
+    else:
+
+        #searching by name
+        for (ple, amount) in cardlist.items():
+
+            cinfo: Renderable_CardInfo = ple.info()
+            try:
+                res: re.Match = re.search(searchstring, graphics.page_to_str(cinfo.name), search_flags)
+                if res:
+                    new_cardlist[ple] = amount
+            except re.PatternError:
+                pass
 
     return (new_cardlist, Cardgroup.cardorder_from_cardlist(new_cardlist))

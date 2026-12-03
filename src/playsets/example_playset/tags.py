@@ -2,13 +2,13 @@ from templates.tag_template import *
 
 class General_Card_Tags:
 
-    ITEM_GENERATOR = "Item Generator"
-    ITEM_CONSUMER = "Item Consumer"
+    ITEM_GENERATOR = "Item_Generator"
+    ITEM_CONSUMER = "Item_Consumer"
 
     HEALING = "Healing"
-    HEALING_TOKEN_GENERATOR = "Healing Token Generator"
-    HEALING_TOKEN_CONSUMER = "Healing Token Consumer"
-    HEALING_TOKEN = "Healing Token"
+    HEALING_TOKEN_GENERATOR = "Healing_Token_Generator"
+    HEALING_TOKEN_CONSUMER = "Healing_Token_Consumer"
+    HEALING_TOKEN = "Healing_Token"
 
 #colors
 HEALING_COLOR = (0, 255, 0)

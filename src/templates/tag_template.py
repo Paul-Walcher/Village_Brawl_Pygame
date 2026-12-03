@@ -13,7 +13,8 @@ from templates.type_enums import TypeEnums
 
 class Tag_Template(ABC):
 
-    str_to_tag: dict[str, Type[ Tag_Template ] ] = {}
+    enum_to_tag: dict[str, Type[ Tag_Template ] ] = {}
+    tag_to_enum: dict[ Type[ Tag_Template ], str ] = {}
 
     def __init__(
                 self,
@@ -48,8 +49,10 @@ class Tag_Template(ABC):
         """
 
         #adding to Tag_Template to str_to_tag
-        if self.own_enum not in Tag_Template.str_to_tag:
-            Tag_Template.str_to_tag[self.own_enum] = type(self)
+        if self.own_enum not in Tag_Template.enum_to_tag:
+            Tag_Template.enum_to_tag[self.own_enum] = type(self)
+        if type(self) not in Tag_Template.tag_to_enum:
+            Tag_Template.tag_to_enum[type(self)] = self.own_enum
 
 
     def __repr__(self):

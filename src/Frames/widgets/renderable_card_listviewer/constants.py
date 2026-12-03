@@ -25,3 +25,10 @@ SEARCH_GROUP_KEY: str = f"{EMPTY_CHAR}SEARCH{EMPTY_CHAR}"
 IS_MISSING_KEYNAME: Callable[[str], bool] = lambda kname: kname.startswith(f"{EMPTY_CHAR}missing_") and kname.endswith(f"{EMPTY_CHAR}")
 MISSING_KEYNAME: Callable[[str], str] = lambda kname: f"{EMPTY_CHAR}missing_{kname}{EMPTY_CHAR}"
 MISSING_KEYNAME_TO_PATH: Callable[[str], str] = lambda mkname: mkname[EC_LEN + len("missing_"): -1 + 1 - EC_LEN]
+
+#searching constants
+SEARCH_TAG_PATTERN: str = r"^\s*@\s*(\w+)\s*,?"
+SEARCH_TAG_ATTRIBUTE_PATTERN: str = r"^\s*@\s*(\w+)\.(\w+)\s*(=|<|>)\s*\"?(\w+)\"?\s*,?"
+REMOVE_WHITESPACE_PATTERN: str = r"^\s*"
+SEARCH_WITH_FULL_CARDLIST_FLAGS: list[str] = [r"-f ", r"--full_cardlist "]
+SEARCH_IGNORE_CASE_FLAGS: list[str] = [r"-i ", r"--ignore_case "]
