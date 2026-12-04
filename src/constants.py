@@ -2,7 +2,7 @@
 Global constants
 """
 from __future__ import annotations
-from typing import Callable, Any
+from typing import Callable, Any, Type
 
 import os
 import sys
@@ -37,6 +37,88 @@ fequal: Callable[[float, float], bool] = lambda a, b: (abs(a-b) <= EPSILON)
 Returns True if the two floats are considered equal.
 This is true when abs(a -b) <= EPSILON
 """
+def fcompare_string(x: float, y: float, compare_symbol: str) -> str:
+    """
+    Returns a compare string.
+    """
+
+    if compare_symbol == "==":
+        return f"fequal({x}, {y})"
+    else:
+        return f"{x} {compare_symbol} {y}"
+
+TYPE_COMPARE_FSTRINGS: dict[ Type[Any], Callable[[Any, Any, str], str]] =\
+                                                {
+                                                    float: fcompare_string
+                                                }
+"""
+Stores functions that are used to compare attributes of the given key class.
+"""
+
+def REGISTER_COMPARE_FSTRING(ctype: Type[Any], compare_function: Callable[[Any, Any], str]) -> bool:
+    """
+    Registers a compare function for
+    the given class type.
+
+    Returns True if a already existing method was overwritten.
+    """
+
+    ret: bool = (ctype in TYPE_COMPARE_FUNCTIONS)
+    TYPE_COMPARE_FUNCTIONS[ctype] = compare_function
+
+    return ret
+
+def COMPARE_AS_TYPE(
+                        ctype: Type[Any],
+                        attr1: Any,
+                        attr2: Any,
+                        compare_symbol: str = "==",
+                        cast_function: Callable[[Any], Any] = None,
+                    ) -> bool:
+
+    if cast_function is None:
+        try:
+            attr1 = ctype(attr1)
+            attr2 = ctype(attr2)
+
+        except TypeError:
+            return False
+
+    else:
+
+        try:
+
+            attr1 = cast_function(attr1)
+            attr2 = cast_function(attr2)
+
+        except TypeError:
+            return False
+
+    compare_str: str = f"attr1 {compare_symbol} attr2"
+
+    if ctype in TYPE_COMPARE_FSTRINGS:
+        compare_function = TYPE_COMPARE_FSTRINGS[ctype]
+        compare_str = compare_function(attr1, attr2)
+
+    print(compare_str)
+
+    return eval(compare_str)
+
+"""
+This compares two attributes by casting them into
+the same given type class, then using the compare function.
+
+Compare Symbol defines the symbol used for comparing.
+It is used
+
+If not cast function is given, ctype(attr) is used.
+
+The compare function is __equal__ by default,
+but if there is a function registered in COMPARE_FUNCTIONS
+for the given class type the registered function will
+be used.
+"""
+
 
 WIDTH, HEIGHT = pygame.display.get_desktop_sizes()[0]
 """

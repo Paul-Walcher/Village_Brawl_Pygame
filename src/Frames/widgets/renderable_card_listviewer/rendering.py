@@ -60,6 +60,7 @@ def renderable_card_listviewer_rerender(rclv: RenderableCardListviewer) -> None:
     rclv.playset_entity_to_cinfo = {}
     rclv.tag_to_playset_entities = {}
     rclv.identifier_to_playset_entity = {}
+    rclv.tag_enum_to_tag = {}
 
     for groupname in rclv.groups:
 
@@ -82,6 +83,7 @@ def renderable_card_listviewer_rerender(rclv: RenderableCardListviewer) -> None:
                     rclv.tag_to_playset_entities[ttype] = set()
 
                 rclv.tag_to_playset_entities[ttype].add(ple)
+                rclv.tag_enum_to_tag[tag.own_enum] = ttype
 
     """
     INFO TEXT

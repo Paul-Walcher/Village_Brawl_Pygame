@@ -785,6 +785,10 @@ class RenderableCardListviewer(Frame):
         """
         Maps the identifier to the playset entity.
         """
+        self.tag_enum_to_tag: dict[str, Type[Tag_Template]] = {}
+        """
+        Maps the enums to the tags
+        """
         self.main_list_cards_search_copy: list[tuple[Type[PlaysetEntity], int]] = None
         """
         A copy of the main list cards used for searching.

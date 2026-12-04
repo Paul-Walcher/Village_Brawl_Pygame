@@ -28,7 +28,7 @@ MISSING_KEYNAME_TO_PATH: Callable[[str], str] = lambda mkname: mkname[EC_LEN + l
 
 #searching constants
 SEARCH_TAG_PATTERN: str = r"^\s*@\s*(\w+)\s*,?"
-SEARCH_TAG_ATTRIBUTE_PATTERN: str = r"^\s*@\s*(\w+)\.(\w+)\s*(=|<|>)\s*\"?(\w+)\"?\s*,?"
+SEARCH_TAG_ATTRIBUTE_PATTERN: str = r"^\s*@\s*(\w+)\.(\w+)\s*(=|==|<|>)\s*\"?(\w+)\"?\s*,?"
 REMOVE_WHITESPACE_PATTERN: str = r"^\s*"
 SEARCH_WITH_FULL_CARDLIST_FLAGS: list[str] = [r"-f ", r"--full_cardlist "]
 SEARCH_IGNORE_CASE_FLAGS: list[str] = [r"-i ", r"--ignore_case "]

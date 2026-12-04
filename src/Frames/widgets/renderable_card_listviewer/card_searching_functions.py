@@ -9,10 +9,14 @@ from typing import Any, Type, Callable, override, TYPE_CHECKING
 
 import pygame
 import re
+from pprint import pprint
 
 from constants import (
                         point_t,
                         Colors,
+                        TYPE_COMPARE_FSTRINGS,
+                        REGISTER_COMPARE_FSTRING,
+                        COMPARE_AS_TYPE
                         )
 import graphics
 from cardgroup import Cardgroup
@@ -131,13 +135,11 @@ def search_cards(
     tag_patterns: list[str] = [] #includes the group found in SEARCH_TAG_PATTERN
     tag_attribute_patterns: list[tuple[str, str, str, str]] = [] #(tag_name, attribute_name, comparator, attribute_value)
 
-    if not searchstring:
-        return (Cardgroup.copy_cardlist(cardlist), Cardgroup.cardorder_from_cardlist(cardlist))
-
     #removing whitespaces
     searchstring = re.sub(REMOVE_WHITESPACE_PATTERN, "", searchstring)
 
     ignore_case: bool = False
+    searchstring_was_empty: bool = False
 
     for flag in SEARCH_IGNORE_CASE_FLAGS:
         try:
@@ -180,66 +182,13 @@ def search_cards(
     if ignore_case:
         search_flags = search_flags | re.I
 
-    if not searchstring and (len(tag_patterns) > 0 or len(tag_attribute_patterns) > 0):
-        #search by tags only
-        for tag_pattern in tag_patterns:
-            for (tag, ple_set) in rclv.tag_to_playset_entities.items():
+    if not searchstring:
 
-                str_enum: str = Tag_Template.tag_to_enum[tag]
-
-                try:
-                    res: re.Pattern = re.search(tag_pattern, str_enum)
-
-                    if res:
-                        for ple in ple_set:
-                            new_cardlist[ple] = cardlist[ple]
-                except re.PatternError:
-                    pass
-
-        for tag_pattern in tag_attribute_patterns:
-            tag_name, attribute_name, comparator, attribute_value = tag_pattern
-            for (tag, ple_set) in rclv.tag_to_playset_entities.items():
-
-                str_enum: str = Tag_Template.tag_to_enum[tag]
-
-                try:
-                    res: re.Pattern = re.search(tag_pattern, str_enum)
-
-                    if res:
-                        for ple in ple_set:
-
-                            cinfo: Renderable_CardInfo = ple.info()
-
-                            #checking the tags
-                            tag_instances: list[Tag_Template] = [] #the instances of the tags matching the type
-                            for tag_instance in cinfo.tags:
-
-                                if type(tag_instance) == tag:
-                                    tag_instances.append(tag_instance)
-
-                            #now if any attribute matches, add the card
-                            attr_matched: bool = False
-
-                            for inst in tag_instances:
-
-                                inst_vars = vars(inst)
-                                if attribute_name not in inst_vars:
-                                    continue
-
-                                if comparator == "=":
-
-                                    attr_val = str(inst_vars[attribute_name])
-                                    
-
-
-                            new_cardlist[ple] = cardlist[ple]
-                except re.PatternError:
-                    pass
-
+        new_cardlist = Cardgroup.copy_cardlist(cardlist)
+        searchstring_was_empty = True
 
     else:
 
-        #searching by name
         for (ple, amount) in cardlist.items():
 
             cinfo: Renderable_CardInfo = ple.info()
@@ -249,5 +198,98 @@ def search_cards(
                     new_cardlist[ple] = amount
             except re.PatternError:
                 pass
+
+    tag_templates_from_patterns: list[Type[Tag_Template]] = []
+    #finding the tags
+    for (tenum, ttype) in rclv.tag_enum_to_tag.items():
+        for tag_pattern in tag_patterns:
+
+            res = re.search(tag_pattern, tenum, search_flags)
+
+            if res:
+                tag_templates_from_patterns.append(rclv.tag_enum_to_tag[tenum])
+                break
+
+    pattern_not_matching_ples: set[PlaysetEntity] = set()
+
+    for (ple, amount) in new_cardlist.items():
+        for ttype in tag_templates_from_patterns:
+
+            if ple not in rclv.tag_to_playset_entities[ttype]:
+                pattern_not_matching_ples.add(ple)
+                break
+
+    for ple in pattern_not_matching_ples:
+        del new_cardlist[ple]
+
+    tag_templates_from_attribute_patterns: list[tuple[ Type[Tag_Template], str, str, str ]] = []
+
+
+    for (tenum, ttype) in rclv.tag_enum_to_tag.items():
+        for (tag_pattern, attribute_name, comp_symbol, value) in tag_attribute_patterns:
+
+            res = re.search(rf"{tag_pattern}$", tenum, search_flags)
+
+            if res:
+                tag_templates_from_attribute_patterns.append((rclv.tag_enum_to_tag[tenum], attribute_name, comp_symbol, value))
+                break
+
+
+    pattern_not_matching_ples = set()
+
+    for (ple, amount) in new_cardlist.items():
+
+        for (ttype, attribute_name, compare_symbol, value) in tag_templates_from_attribute_patterns:
+
+            if ple not in rclv.tag_to_playset_entities[ttype]:
+                pattern_not_matching_ples.add(ple)
+                break
+
+            if compare_symbol == "=":
+                compare_symbol = "=="
+
+            cinfo: Renderable_CardInfo = ple.info()
+
+            tag_instances: Tag_Template = [tag for tag in cinfo.tags if type(tag) == ttype]
+
+            no_match: bool = True
+            #finding the attribute
+            for tag in tag_instances:
+
+                tag_vars: dict = vars(tag)
+                print(tag_vars)
+                tag_value: Any = None
+
+                for (attr_name, val) in tag_vars.items():
+
+                    res: re.Pattern = re.search(attribute_name, attr_name)
+
+                    if res:
+                        tag_value = val
+                        break
+
+                #for the individual tag instances or is used
+                is_match: bool = COMPARE_AS_TYPE(
+                                            type(tag_value),
+                                            value,
+                                            tag_value,
+                                            compare_symbol
+                                            )
+
+
+                if is_match:
+                    no_match = False
+                    break
+
+
+            if no_match:
+                pattern_not_matching_ples.add(ple)
+                break
+
+    for ple in pattern_not_matching_ples:
+        del new_cardlist[ple]
+
+    if searchstring_was_empty and len(tag_templates_from_patterns) == 0 and len(tag_templates_from_attribute_patterns) == 0:
+        new_cardlist = {}
 
     return (new_cardlist, Cardgroup.cardorder_from_cardlist(new_cardlist))

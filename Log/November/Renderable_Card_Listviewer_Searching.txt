@@ -30,6 +30,10 @@ tag search will be added. A search string not started by @ refers to a normal na
 -d by description text
 -a by name and description text
 
+Every search condition is AND, 
+meaning only cards that have satisfy 
+all search conditions are returned.
+
 #now implementation
 
 __init__():
