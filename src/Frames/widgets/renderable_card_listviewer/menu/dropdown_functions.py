@@ -121,7 +121,7 @@ def create_dropdown_menu_dict(rclv: RenderableCardListviewer) -> scrollable_tupl
         mdict[MENU_OPTIONS.MAIN_LIST_STATE_INFO_PANEL_KEY] = main_list_state_dict
 
     # any other state needs to be possible
-    if rclv.group_feature_state.selection_main_list_state_enabled:
+    if rclv.group_feature_state.selection_main_list_state_enabled and not rclv.searching_active:
 
         change_main_list_state_dict = {}
 

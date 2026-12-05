@@ -177,10 +177,27 @@ def search_cards(
     except re.PatternError:
         pass
 
+
     search_flags: int = 0
 
     if ignore_case:
         search_flags = search_flags | re.I
+
+
+    search_with_description: bool = False
+    try:
+
+        for flag in SEARCH_WITH_DESCRIPTION_FLAGS:
+
+            res: re.Pattern = re.search(flag, searchstring, search_flags)
+
+            if res:
+                search_with_description = True
+                searchstring = re.sub(flag, "", searchstring)
+
+    except re.PatternError:
+        pass
+
 
     if not searchstring:
 
@@ -194,8 +211,14 @@ def search_cards(
             cinfo: Renderable_CardInfo = ple.info()
             try:
                 res: re.Match = re.search(searchstring, graphics.page_to_str(cinfo.name), search_flags)
-                if res:
+                dres: re.Match = None
+
+                if search_with_description:
+                    dres = re.search(searchstring, graphics.colored_text_to_str(cinfo.colored_description), search_flags)
+
+                if res or dres:
                     new_cardlist[ple] = amount
+
             except re.PatternError:
                 pass
 

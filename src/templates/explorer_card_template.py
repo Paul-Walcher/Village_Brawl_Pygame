@@ -31,7 +31,7 @@ class ExplorerCardInfo(Renderable_CardInfo):
                     name: str = "",
                     name_color: tuple = (255, 255, 255),
                     description: str = "",
-                    description_color: str = None,
+                    colored_description: str = None,
                     tags: list = None,
                     standard_selling_reward = None,
                     card_image_path: str = "",
@@ -51,7 +51,7 @@ class ExplorerCardInfo(Renderable_CardInfo):
                                         name,
                                         name_color,
                                         description,
-                                        description_color,
+                                        colored_description,
                                         card_image_path,
                                         standard_image_path,
                                         tags=tags

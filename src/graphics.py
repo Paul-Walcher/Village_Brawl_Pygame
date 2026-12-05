@@ -17,10 +17,9 @@ NL: tuple = (None,)
 Type definitions
 """
 
-type text_t = list[str]
+type text_t = str
 """
-Text type. This is what is passed to page_by_chars() to
-create pages.
+Text type, used for pages
 """
 type colored_text_t = list[ tuple[ str, color_t ] ]
 """
@@ -83,6 +82,17 @@ def page_to_colored_page(page: page_t, text_color: color_t) -> colored_page_t:
     Converts a page to a colored page, where all is colored in the same text_color.
     """
     return [[(line, text_color)] for line in page]
+
+def colored_text_to_str(ctext: colored_text_t) -> str:
+    """
+    Transforms a colored text into a string by
+    concatenating.
+    """
+    string: str = ""
+    for (text, color) in ctext:
+        string += text
+    return string
+
 
 def page_to_str(page: page_t) -> str:
     """
