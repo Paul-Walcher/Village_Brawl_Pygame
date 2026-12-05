@@ -1698,6 +1698,14 @@ class RenderableCardListviewer(Frame):
         """
         return card_searching_functions.search_cards(self, cardlist=cardlist, searchstring=searchstring)
 
+    def finalize_card_searching(self) -> None:
+        """
+        Uses card_searching_functions.finalize_card_searching
+
+        Deinitializes the card search.
+        """
+        card_searching_functions.finalize_card_searching(self)
+
     # ==================================
     # GROUP DELETION
     # ==================================

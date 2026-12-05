@@ -241,6 +241,11 @@ def escape_pressed(rclv: RenderableCardListviewer):
         rclv.finalize_moving_cards()
 
     if rclv.state == NOTHING_FOCUSED:
-        rclv.raise_exit_flag()
+        if rclv.searching_active:
+            rclv.finalize_card_searching()
+            rclv.searching_active = False
+        else:
+            rclv.raise_exit_flag()
     else:
+
         rclv.state = NOTHING_FOCUSED

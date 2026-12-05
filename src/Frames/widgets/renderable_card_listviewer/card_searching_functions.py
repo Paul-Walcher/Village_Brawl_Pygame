@@ -293,3 +293,27 @@ def search_cards(
         new_cardlist = {}
 
     return (new_cardlist, Cardgroup.cardorder_from_cardlist(new_cardlist))
+
+def finalize_card_searching(rclv: RenderableCardListviewer) -> None:
+    """
+    Finalizes the card searching process.
+    """
+    rclv.searching_active = True
+    rclv.state = NOTHING_FOCUSED
+    rclv.main_list_view_state = SHOW_EACH_CARD
+
+    rclv.shown_group = rclv.searched_group
+    rclv.searched_group = None
+    rclv.missing_cards_from_full_cardlist_indices = None
+
+    rclv.focus()
+
+    rclv.searching_description_text = None
+    rclv.searching_text_input = None
+
+    del rclv.groups[SEARCH_GROUP_KEY]
+
+    rclv.searching_active = False
+    rclv.reload_current_group(keep_current_state=False)
+
+    rclv.clear_pygame_events()
