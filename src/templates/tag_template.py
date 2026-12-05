@@ -9,6 +9,7 @@ from typing import Type, Any, Callable, override, TYPE_CHECKING
 from constants import Colors
 from abc import abstractmethod, ABC
 from templates.type_enums import TypeEnums
+import inspect
 
 
 class Tag_Template(ABC):
@@ -59,7 +60,14 @@ class Tag_Template(ABC):
         """
         Returns the Tag description.
         """
-        return f"{self.own_enum}:"
+        dstring: str = f"{self.own_enum}: {self.tag_tab}\n{self.divider}\n\n"
+
+        initvars: list[str] = [param.name for param in inspect.signature(type(self)).parameters.values()]
+
+        for var in initvars:
+            dstring += f"{var}: {getattr(self, var)}\n\n"
+
+        return dstring
 
 class General_Card_Tag_Template(Tag_Template):
 
