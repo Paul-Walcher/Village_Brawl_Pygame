@@ -1,0 +1,7 @@
+-> RenderableCardListviewer
+
+	-> Searching: Adding searched from full cardlist to current cardlist.
+	-> Adjusting card amount
+	-> Cleanup
+
+-> Gamestart and Introduction

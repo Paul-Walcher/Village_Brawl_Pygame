@@ -27,8 +27,10 @@ MISSING_KEYNAME: Callable[[str], str] = lambda kname: f"{EMPTY_CHAR}missing_{kna
 MISSING_KEYNAME_TO_PATH: Callable[[str], str] = lambda mkname: mkname[EC_LEN + len("missing_"): -1 + 1 - EC_LEN]
 
 #searching constants
-SEARCH_TAG_PATTERN: str = r"^\s*@\s*(\w+)\s*,?"
-SEARCH_TAG_ATTRIBUTE_PATTERN: str = r"^\s*@\s*(\w+)\.(\w+)\s*(=|==|<|>)\s*\"?(\w+)\"?\s*,?"
+ALL_CHARS_GROUP: str = r"(\w+)"
+ALL_COMPARATORS_GROUP: str = r"(==|!=|<=|>=|=|<|>)"
+SEARCH_TAG_PATTERN: str = rf"^\s*@\s*{ALL_CHARS_GROUP}\s*,?"
+SEARCH_TAG_ATTRIBUTE_PATTERN: str = rf"^\s*@\s*{ALL_CHARS_GROUP}\.{ALL_CHARS_GROUP}\s*{ALL_COMPARATORS_GROUP}\s*\"?{ALL_CHARS_GROUP}\"?\s*,?"
 REMOVE_WHITESPACE_PATTERN: str = r"^\s*"
 SEARCH_WITH_FULL_CARDLIST_FLAGS: list[str] = [r"-f\s+", r"--full_cardlist\s+"]
 SEARCH_IGNORE_CASE_FLAGS: list[str] = [r"-i\s+", r"--ignore_case\s+"]

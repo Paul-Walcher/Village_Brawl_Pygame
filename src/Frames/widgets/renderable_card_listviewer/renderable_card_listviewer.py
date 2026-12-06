@@ -1698,6 +1698,16 @@ class RenderableCardListviewer(Frame):
         """
         return card_searching_functions.search_cards(self, cardlist=cardlist, searchstring=searchstring)
 
+    def try_add_card_from_full_cardlist_in_search(self) -> None:
+        """
+        Uses card_searching_functions.try_add_card_from_full_cardlist_in_search
+
+        Tries to add the currently selected card to the search group,
+        if it is a card from the full cardlist not currently in the
+        group searched.
+        """
+        card_searching_functions.try_add_card_from_full_cardlist_in_search(self)
+
     def finalize_card_searching(self) -> None:
         """
         Uses card_searching_functions.finalize_card_searching

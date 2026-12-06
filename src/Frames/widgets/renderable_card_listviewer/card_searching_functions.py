@@ -280,7 +280,6 @@ def search_cards(
             for tag in tag_instances:
 
                 tag_vars: dict = vars(tag)
-                print(tag_vars)
                 tag_value: Any = None
 
                 for (attr_name, val) in tag_vars.items():
@@ -294,8 +293,8 @@ def search_cards(
                 #for the individual tag instances or is used
                 is_match: bool = COMPARE_AS_TYPE(
                                             type(tag_value),
-                                            value,
                                             tag_value,
+                                            value,
                                             compare_symbol
                                             )
 
@@ -312,10 +311,33 @@ def search_cards(
     for ple in pattern_not_matching_ples:
         del new_cardlist[ple]
 
-    if searchstring_was_empty and len(tag_templates_from_patterns) == 0 and len(tag_templates_from_attribute_patterns) == 0:
-        new_cardlist = {}
+
 
     return (new_cardlist, Cardgroup.cardorder_from_cardlist(new_cardlist))
+
+def try_add_card_from_full_cardlist_in_search(rclv: RenderableCardListviewer) -> None:
+    """
+    Tries to add the currently selected card to the search group,
+    if it is a card from the full cardlist not currently in the
+    group searched.
+    """
+
+    if rclv.selected_card_index in rclv.missing_cards_from_full_cardlist_indices:
+        #the card is in the full cardlist, but not in the current searchgroup
+        ple_type: Type[PlaysetEntity] = rclv.get_selected_card_with_amount()[0]
+        #now removing one from the full cardlist, then adding it to the search group.
+        sg_clist: cardlist_t = Cardgroup.cardlist(rclv.groups[rclv.searched_group])
+
+        if ple_type not in sg_clist:
+            sg_clist[ple_type] = 0
+
+        sg_clist[ple_type] += 1
+
+        Cardgroup.cardlist(group=rclv.groups[rclv.searched_group], cardlist=sg_clist)
+        Cardgroup.cardorder(group=rclv.groups[rclv.searched_group], cardorder=Cardgroup.cardorder_from_cardlist(sg_clist))
+        #removing the card from the missing cards
+        rclv.missing_cards_from_full_cardlist_indices.discard(rclv.selected_card_index)
+
 
 def finalize_card_searching(rclv: RenderableCardListviewer) -> None:
     """

@@ -100,7 +100,7 @@ def COMPARE_AS_TYPE(
         compare_function = TYPE_COMPARE_FSTRINGS[ctype]
         compare_str = compare_function(attr1, attr2)
 
-    print(compare_str)
+    print(compare_str, type(attr1), type(attr2), attr1, attr2, eval(compare_str))
 
     return eval(compare_str)
 

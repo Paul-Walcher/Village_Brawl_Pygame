@@ -188,6 +188,11 @@ def enter_pressed(rclv: RenderableCardListviewer):
 
     elif rclv.state == MAIN_LIST_FOCUSED:
 
+        if rclv.searching_active:
+            #adding potential card from full-cardlist
+            rclv.try_add_card_from_full_cardlist_in_search()
+            return
+
         # depends on the main list state
         if rclv.main_list_state == MainListState.INFO_STATE:
             # show the cardinfo

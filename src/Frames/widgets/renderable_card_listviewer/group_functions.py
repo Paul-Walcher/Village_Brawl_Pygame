@@ -314,15 +314,7 @@ def get_selected_card_with_amount(rclv: RenderableCardListviewer) -> tuple[Type[
         text_rect, \
         cy = rclv.main_list_cards_dict[rclv.selected_card_index]
 
-    if rclv.main_list_view_state in [SHOW_WITH_AMOUNT]:
-        return rclv.main_list_cards[main_list_cards_index]
-    elif rclv.main_list_view_state in [SHOW_EACH_CARD]:
-        cclass: Type[Renderable_CardInfo] = None
-        amount: int = -1
-
-        cclass, amount = rclv.main_list_cards[main_list_cards_index]
-
-        return (cclass, 1)
+    return rclv.main_list_cards[main_list_cards_index]
 
 def cardorder_from_main_list_cards(rclv: RenderableCardListviewer) -> cardorder_t:
     """
