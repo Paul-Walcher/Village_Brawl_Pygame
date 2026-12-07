@@ -281,6 +281,13 @@ class Colors:
     Gives a color an alpha dimension.
     """
 
+    REPLACE = (-1, -1, -1, -1)
+    """
+    The replace color needs to be replaced before
+    rendering.
+    Graphics render functions replace the color with STANDARD_TEXT_COLOR
+    if nothing is given.
+    """
     TRANSPARENT = (0, 0, 0, 0)
 
     BLACK = (0, 0, 0)

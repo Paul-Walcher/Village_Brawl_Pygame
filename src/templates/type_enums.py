@@ -5,6 +5,8 @@ class TypeEnums:
     The different enums for the card types.
     """
 
+    ANY: id_t = R_ID()
+
     GENERAL_CARD: id_t = R_ID()
     GENERAL_SUPPORTER: id_t = R_ID()
 

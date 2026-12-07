@@ -8,7 +8,7 @@ import graphics
 from graphics import text_t, colored_text_t ,page_t, colored_page_t, surface_with_position_t, rendered_surface_position_tuples_t
 from Frames.widgets.textbox import Textbox
 from Frames.widgets.label import Label
-from templates.type_enums import card_enum_t, type_enum_t, identifier_t
+from templates.type_enums import TypeEnums, card_enum_t, type_enum_t, identifier_t
 
 from bisect import bisect_left, bisect_right
 
@@ -37,6 +37,40 @@ class Renderable_CardInfo:
     """
     Mapping from an identifier to a playset entity.
     """
+
+    @staticmethod
+    def playset_entities_from_tag(
+                                    tag_t: Type[Tag_Template],
+                                    card_type: id_t = TypeEnums.ANY,
+                                    condition: Callable[[list[Tag_Template]], bool] = lambda tag_temp_list: True,
+                                    ) -> list[ Type[PlaysetEntity] ]:
+        """
+        Returns all the tags of type tag_t, that confirm to condition and are of
+        type card_type. If card_type == TypeEnums.ANY, any type will suffice.
+
+        """
+
+        ple_list: list[Type[PlaysetEntity]] = []
+        if (tag_t not in Renderable_CardInfo.tag_to_identifier):
+            return ple_list
+
+        identifier_set: set[identifier_t] = Renderable_CardInfo.tag_to_identifier[tag_t]
+
+        for (tenum, cenum) in identifier_set:
+
+            if card_type != TypeEnums.ANY and tenum != card_type:
+                continue
+
+            ple_t: Type[PlaysetEntity] = Renderable_CardInfo.identifier_to_playset_entity[(tenum, cenum)]
+
+            cinfo: Renderable_CardInfo = ple_t.info()
+
+            tlist: list[Tag_Template] = cinfo.mapped_tags[tag_t]
+            #giving the full list to the condition
+            if condition(tlist):
+                ple_list.append(ple_t)
+
+        return ple_list
 
 
 
@@ -127,6 +161,11 @@ class Renderable_CardInfo:
         self._type_enum: id_t = None
         self._playset_entity_reference: Type[PlaysetEntity] = None
 
+        self.mapped_tags: dict[Type[Tag_Template], list[Tag_Template]] = {}
+        """
+        The mapped tags.
+        """
+
         self.card_enum: id_t = card_enum
         """
         Reference to the card this cardinfo portrays.
@@ -194,12 +233,14 @@ class Renderable_CardInfo:
         """
         Number of pages in the colored description. Is -1 if self._colored_description_pages is None.
         """
+        #setting the tags
+        self.tags = tags
 
     def identifier(self) -> identifier_t:
         """
         Returns the identifier.
         """
-        return (self.card_enum, self.type_enum)
+        return (self.type_enum, self.card_enum)
 
     def _remove_enums_from_mappings(self) -> None:
         """
@@ -305,6 +346,8 @@ class Renderable_CardInfo:
     @tags.setter
     def tags(self, new_tags: list[Tag_Template]) -> None:
 
+
+        self.mapped_tags = {}
         if self._tags is not None:
             self._remove_enums_from_mappings()
 
@@ -313,6 +356,15 @@ class Renderable_CardInfo:
         if self._tags is not None:
             self._add_enums_to_mappings()
             self._tags.sort(key=lambda tag: id(type(tag)))
+
+            for tag in self._tags:
+
+                ttype: Type[Tag_Template] = type(tag)
+
+                if ttype not in self.mapped_tags:
+                    self.mapped_tags[ttype] = []
+
+                self.mapped_tags[ttype].append(tag)
 
     @property
     def description(self):

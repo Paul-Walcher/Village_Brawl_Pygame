@@ -135,6 +135,28 @@ def copy_colored_page(colored_page: colored_page_t) -> colored_page_t:
     """
     return [line.copy() for line in colored_page]
 
+def replace_colored_page_color_standins(cpage: colored_page_t, replace_color: color_t = Colors.STANDARD_TEXT_COLOR) -> colored_page_t:
+    """
+    Returns a replaced version of the colored pages,
+    where Colors.REPLACE will be replaced by replace_color.
+    """
+
+    new_page: colored_page_t = []
+
+    for line in cpage:
+        new_line: list = []
+        for (text, color) in line:
+
+            if (color == Colors.REPLACE):
+                new_line.append((text, replace_color))
+            else:
+                new_line.append((text, color))
+
+        new_page.append(new_line)
+
+    return new_page
+
+
 
 class _NewPage:
     """Marker requesting a page break after a given number of blank lines."""
@@ -315,7 +337,8 @@ def render_page_from_chars(
     centered: bool=False,
     vertical_centered: bool=False,
     line_margin: int=5,
-    line_margin_as_percentage=None
+    line_margin_as_percentage=None,
+    replace_color: color_t = Colors.STANDARD_TEXT_COLOR
 ) -> list[tuple[pygame.Surface, tuple[int, int]]]:
     """
     font: the the page will be rendered in
@@ -328,6 +351,9 @@ def render_page_from_chars(
 
     returns a list of (surface, position) tuples where position = (x, y)
     """
+
+    if text_color == Colors.REPLACE:
+        text_color = replace_color
 
     if line_margin_as_percentage is not None:
         line_margin = int(frame.height * line_margin_as_percentage)
@@ -519,7 +545,8 @@ def render_page_from_chars_color(
     centered=False,
     vertical_centered=False,
     line_margin=5,
-    line_margin_as_percentage=None
+    line_margin_as_percentage=None,
+    replace_color: color_t = Colors.STANDARD_TEXT_COLOR
 ):
     """
     Render a page returned by page_by_chars_color().
@@ -529,6 +556,9 @@ def render_page_from_chars_color(
 
     See render_page_from_chars.
     """
+
+    #replacing the page if necessary
+    page = replace_colored_page_color_standins(page, replace_color)
 
     if line_margin_as_percentage is not None:
         line_margin = int(frame.height * line_margin_as_percentage)

@@ -48,6 +48,9 @@ if __name__ == "__main__":
     cdata.current_playset = "example_playset"
     cdata.modules = Modules.load_playset(cdata.current_playset)
 
+    tagt = cdata.modules.explorer_cards_module.Small_Rest
+
+
     sframe = ShowExplorerStartingCardsFrame(
                                                 explorer_enum=explorer_enum,
                                                 data=cdata,

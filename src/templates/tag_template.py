@@ -11,6 +11,9 @@ from abc import abstractmethod, ABC
 from templates.type_enums import TypeEnums
 import inspect
 
+if TYPE_CHECKING:
+    from graphics import colored_text_t, page_t, colored_page_t, EMPTY_COLORED_PAGE
+
 
 class Tag_Template(ABC):
 
@@ -21,6 +24,7 @@ class Tag_Template(ABC):
                 self,
                 type_enum: int,
                 own_enum: str,
+                description: colored_text_t = None,
                 tag_color: tuple[int, int, int] = Colors.STANDARD_TEXT_COLOR
                 ):
 
@@ -31,6 +35,10 @@ class Tag_Template(ABC):
         self.own_enum: str = own_enum
         """
         Enum identifier for this specific tag class.
+        """
+        self.description: colored_text_t = description
+        """
+        The tag description.
         """
         self.tag_tab: str = f" "*10
         """
@@ -48,6 +56,9 @@ class Tag_Template(ABC):
         """
         Divider between name and data.
         """
+
+        if self.description is None:
+            self.description = [] #empty text
 
         #adding to Tag_Template to str_to_tag
         if self.own_enum not in Tag_Template.enum_to_tag:
@@ -71,115 +82,115 @@ class Tag_Template(ABC):
 
 class General_Card_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.GENERAL_CARD, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.GENERAL_CARD, own_enum, description, tag_color)
 
 class General_Supporter_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.GENERAL_SUPPORTER, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.GENERAL_SUPPORTER, own_enum, description, tag_color)
 
 class Biome_Card_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.BIOME_CARD, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.BIOME_CARD, own_enum, description, tag_color)
 
 class Biome_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.BIOME, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.BIOME, own_enum, description, tag_color)
 
 class Blueprint_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.BLUEPRINT, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.BLUEPRINT, own_enum, description, tag_color)
 
 class Boss_Card_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.BOSS_CARD, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.BOSS_CARD, own_enum, description, tag_color)
 
 class Boss_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.BOSS, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.BOSS, own_enum, description, tag_color)
 
 class Building_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.BUILDING, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.BUILDING, own_enum, description, tag_color)
 
 class Explorer_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.EXPLORER, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.EXPLORER, own_enum, description, tag_color)
 
 class Explorer_Card_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.EXPLORER_CARD, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.EXPLORER_CARD, own_enum, description, tag_color)
 
 class Item_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.ITEM, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.ITEM, own_enum, description, tag_color)
 
 class Miniboss_Card_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.MINIBOSS_CARD, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.MINIBOSS_CARD, own_enum, description, tag_color)
 
 class Miniboss_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.MINIBOSS, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.MINIBOSS, own_enum, description, tag_color)
 
 class Objective_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.OBJECTIVE, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.OBJECTIVE, own_enum, description, tag_color)
 
 class Pack_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.PACK, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.PACK, own_enum, description, tag_color)
 
 class Scenario_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.SCENARIO, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.SCENARIO, own_enum, description, tag_color)
 
 class Explorer_Supporter_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.EXPLORER_SUPPORTER, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.EXPLORER_SUPPORTER, own_enum, description, tag_color)
 
 class Village_Supporter_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.VILLAGE_SUPPORTER, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.VILLAGE_SUPPORTER, own_enum, description, tag_color)
 
 class Village_Boss_Card_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.VILLAGE_BOSS_CARD, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.VILLAGE_BOSS_CARD, own_enum, description, tag_color)
 
 class Village_Boss_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.VILLAGE_BOSS, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.VILLAGE_BOSS, own_enum, description, tag_color)
 
 class Village_Card_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.VILLAGE_CARD, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.VILLAGE_CARD, own_enum, description, tag_color)
 
 class Village_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.VILLAGE, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.VILLAGE, own_enum, description, tag_color)
 
 class Villager_Tag_Template(Tag_Template):
 
-    def __init__(self, own_enum, tag_color=Colors.STANDARD_TEXT_COLOR):
-        super().__init__(TypeEnums.VILLAGER, own_enum, tag_color)
+    def __init__(self, own_enum, description, tag_color=Colors.STANDARD_TEXT_COLOR):
+        super().__init__(TypeEnums.VILLAGER, own_enum, description, tag_color)
