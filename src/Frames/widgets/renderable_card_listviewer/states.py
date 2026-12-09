@@ -55,6 +55,8 @@ CARDINFO_SLIDING_OUT: id_t = R_ID()  # the cardinfo is sliding out.
 SEARCHING_ACTIVE: id_t = R_ID()
 SEARCHING_TEXTINPUT_FOCUSED: id_t = R_ID() #for when the textinput is focused in searching
 
+MANAGING_CARD_AMOUNT: id_t = R_ID()
+
 # ==================================
 # VIEW STATES
 # ==================================
@@ -73,3 +75,5 @@ class MainListState:
     SELECTION_STATE: id_t = R_ID()  # state in which cards can be selected
     # state in which cards can be moved around, changing the order
     MOVING_STATE: id_t = R_ID()
+    #state to increase / decrease card amounts
+    EDITING_STATE: id_t = R_ID()

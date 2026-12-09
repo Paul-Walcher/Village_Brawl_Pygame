@@ -100,6 +100,7 @@ from Frames.widgets.renderable_card_listviewer import card_moving_functions
 from Frames.widgets.renderable_card_listviewer import card_selection_functions
 from Frames.widgets.renderable_card_listviewer import card_importing_functions
 from Frames.widgets.renderable_card_listviewer import card_searching_functions
+from Frames.widgets.renderable_card_listviewer import card_amount_managing_functions
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.group_functions\
@@ -192,7 +193,8 @@ class RenderableCardListviewer(Frame):
 
     main_list_state_to_background_color_mapping: dict[id_t, color_r] = {
         MainListState.INFO_STATE: Colors.YELLOW,
-        MainListState.SELECTION_STATE: Colors.ORANGE
+        MainListState.SELECTION_STATE: Colors.ORANGE,
+        MainListState.EDITING_STATE: Colors.GREEN
     }
 
 
@@ -825,6 +827,16 @@ class RenderableCardListviewer(Frame):
         """
 
         # ==================================
+        # CARD AMOUNT MANAGEMENT
+        # ==================================
+
+        self.amount_managed_card: Type[PlaysetEntity] = None
+        """
+        The card that is being managed.
+        """
+
+
+        # ==================================
         # TIME CONTROL
         # ==================================
 
@@ -1164,17 +1176,17 @@ class RenderableCardListviewer(Frame):
                                                             )
 
 
-    def prerender_full_image(self) -> None:
+    def prerender_full_image(self, custom_rect: pygame.Rect = None) -> -> tuple[pygame.Surface, point_t]:
         """
         Uses renderable_card_listviewer_prerender_full_image
         """
-        renderable_card_listviewer_prerender_full_image(self)
+        return renderable_card_listviewer_prerender_full_image(self, custom_rect=custom_rect)
 
-    def render_full_image(self, cinfo: Renderable_CardInfo) -> None:
+    def render_full_image(self, cinfo: Renderable_CardInfo, custom_rect: pygame.Rect = None) -> tuple[pygame.Surface, point_t]:
         """
         Uses renderable_card_listviewer_render_full_image
         """
-        renderable_card_listviewer_render_full_image(self, cinfo)
+        return renderable_card_listviewer_render_full_image(self, cinfo=cinfo, custom_rect=custom_rect)
 
 
     def get_card_subtext(

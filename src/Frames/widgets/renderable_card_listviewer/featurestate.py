@@ -19,6 +19,7 @@ class FeatureState:
         self.group_deletion_enabled: bool = True
         self.group_importing_enabled: bool = True
         self.group_searching_enabled: bool = True
+        self.group_editing_enabled: bool = True
 
         #if card moving is enabled
         self.card_moving_enabled: bool = True

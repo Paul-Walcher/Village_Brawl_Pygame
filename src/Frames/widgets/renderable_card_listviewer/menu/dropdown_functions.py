@@ -134,6 +134,10 @@ def create_dropdown_menu_dict(rclv: RenderableCardListviewer) -> scrollable_tupl
 
             change_main_list_state_dict[MENU_OPTIONS.CHANGE_EDITING_TO_SELECTION_STATE_KEY] = None
 
+        if (rclv.group_feature_state.group_editing_enabled and rclv.main_list_state != MainListState.EDITING_STATE):
+
+            change_main_list_state_dict[MENU_OPTIONS.CHANGE_EDITING_TO_EDITING_STATE_KEY] = None
+
         # adding the shown amount key
         change_main_list_state_dict[ScrollableDropdownMenu.N_OPTIONS_SHOWN_KEY] = MENU_OPTIONS.CHANGE_EDITING_STATE_SHOWN_AMOUNT
 
@@ -238,6 +242,8 @@ def handle_dropdown_menu_selection(rclv: RenderableCardListviewer, event: pygame
                     new_state = MainListState.INFO_STATE
                 elif selection == MENU_OPTIONS.CHANGE_EDITING_TO_SELECTION_STATE_KEY:
                     new_state = MainListState.SELECTION_STATE
+                elif selection == MENU_OPTIONS.CHANGE_EDITING_TO_EDITING_STATE_KEY:
+                    new_state = MainListState.EDITING_STATE
 
                 rclv.main_list_state = new_state
 

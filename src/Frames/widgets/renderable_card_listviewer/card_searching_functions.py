@@ -322,6 +322,9 @@ def try_add_card_from_full_cardlist_in_search(rclv: RenderableCardListviewer) ->
     group searched.
     """
 
+    if not rclv.group_editing_enabled:
+        return
+
     if rclv.selected_card_index in rclv.missing_cards_from_full_cardlist_indices:
         #the card is in the full cardlist, but not in the current searchgroup
         ple_type: Type[PlaysetEntity] = rclv.get_selected_card_with_amount()[0]

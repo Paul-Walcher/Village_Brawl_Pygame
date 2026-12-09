@@ -77,6 +77,7 @@ class MENU_OPTIONS:
     CHANGE_EDITING_TO_SELECTION_STATE_KEY: tuple[str] = (
         "Selection State",)
     CHANGE_EDITING_TO_MOVING_STATE_KEY: tuple[str] = ("Moving State",)
+    CHANGE_EDITING_TO_EDITING_STATE_KEY: tuple[str] = ("Editing State",)
 
     CHANGE_EDITING_STATE_SHOWN_AMOUNT: int = 5
 

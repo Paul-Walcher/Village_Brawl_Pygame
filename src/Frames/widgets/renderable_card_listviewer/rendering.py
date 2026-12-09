@@ -440,10 +440,19 @@ def renderable_card_listviewer_prerender(rclv: RenderableCardListviewer) -> None
 
         rclv.cardinfo_frame.render(rclv.surface)
 
-def renderable_card_listviewer_prerender_full_image(rclv: RenderableCardListviewer) -> None:
+def renderable_card_listviewer_prerender_full_image(
+                                                    rclv: RenderableCardListviewer,
+                                                    custom_rect: pygame.Rect = None
+                                                    ) -> tuple[pygame.Surface, point_t]:
 
+    """
+    Returns the rendered image and its position.
+    """
     if rclv.n_cards_shown == 0:
         return
+
+    if custom_rect is None:
+        custom_rect = rclv.frame_dim
 
     rclv.full_image_surface.fill(
         (*rclv.palette.full_image_background_color, rclv.palette.full_image_background_alpha))
@@ -454,8 +463,10 @@ def renderable_card_listviewer_prerender_full_image(rclv: RenderableCardListview
     img_path = cinfo.card_image_path
 
     isurf, ipos = graphics.img_load_and_position_smoothscale(
-        img_path, rclv.frame_dim)
+        img_path, custom_rect)
     rclv.full_image_surface.blit(isurf, ipos)
+
+    return (isurf, ipos)
 
 
 #=========================
@@ -1008,17 +1019,27 @@ def renderable_card_listviewer_render_individual_card(
                 )
 
 
-def renderable_card_listviewer_render_full_image(rclv: RenderableCardListviewer, cinfo: Renderable_CardInfo) -> None:
+def renderable_card_listviewer_render_full_image(
+                                                    rclv: RenderableCardListviewer,
+                                                    cinfo: Renderable_CardInfo,
+                                                    custom_rect: pygame.Rect = None
+                                                    ) -> tuple[pygame.Surface, point_t]:
     """
     Renders the image of the given cardinfo as a full image.
+    Returns the rendered image and its position.
     """
-    cw, ch = rclv.width // 2, int(rclv.height * 0.9)
-    center_frame = pygame.Rect(cw // 2, (rclv.height - ch) // 2, cw, ch)
+    if custom_rect is None:
+        custom_rect = rclv.frame_dim
+
+    cw, ch = custom_rect.width // 2, int(custom_rect.height * 0.9)
+    center_frame = pygame.Rect(cw // 2, (custom_rect.height - ch) // 2, cw, ch)
     cimage = cinfo.get_card_image_rendered(center_frame)
     cpos = graphics.get_center_with_surface(cimage, center_frame)
 
     rclv.full_image_surface.fill((*Colors.BLACK, 200))
     rclv.full_image_surface.blit(cimage, cpos)
+
+    return (cimage, cpos)
 
 def renderable_card_listviewer_create_deckname_text(rclv: RenderableCardListviewer) -> None:
     """
@@ -1126,7 +1147,10 @@ def renderable_card_listviewer_get_main_list_state_info_panel_page(rclv: Rendera
 
         MainListState.INFO_STATE: [[("Info State Active", rclv.palette.info_main_list_state_color)]],
         MainListState.SELECTION_STATE: [
-            [("Selection State Active", rclv.palette.select_main_list_state_color)]]
+            [("Selection State Active", rclv.palette.select_main_list_state_color)]],
+        MainListState.EDITING_STATE: [
+                                                    [("Editing State Active", rclv.palette.edit_main_list_state_color)]
+                                                    ]
 
     }
 

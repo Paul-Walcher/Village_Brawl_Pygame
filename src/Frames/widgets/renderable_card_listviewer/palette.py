@@ -92,6 +92,8 @@ class Palette:
                     select_main_list_state_color: color_rgb_t = Colors.ORANGE,
                     # color for the the cards in the selected state
                     card_selected_in_selection_state_color: color_rgb_t = Colors.YELLOW,
+                    #color for editing state
+                    edit_main_list_state_color: color_rgb_t = Colors.RED,
 
                     # main list state info panel
 
@@ -111,6 +113,18 @@ class Palette:
                     main_list_state_info_panel_outline_color: color_rgb_t = Colors.BLACK,
                     # if the info panel starts out shown or not.
                     main_list_state_info_panel_shown: bool = True,
+
+                    #editing card amount specs
+
+                    #the size of the full card, where it will be rendered into graphics.apply_margins(rclv.framedim, full_card_managing_size_percentage, ...
+                    full_card_managing_size_percentage: float = 0.5,
+                    card_amount_menu_bar_width_p: float = 0.25,
+                    card_amount_menu_bar_height_p: float = 0.1,
+                    card_amount_menu_bar_background_color: color_rgba_t = (*Colors.BLACK, 100),
+                    card_amount_menu_bar_text_hmargin: float = 0.25,
+                    card_amount_menu_bar_text_vmargin: float = 0.1,
+                    card_amount_menu_bar_lt_amount_gt_split: list[float] = None,
+                    card_amount_menu_bar_text_color: color_rgb_t = Colors.YELLOW,
 
                     #animation times
 
@@ -161,6 +175,49 @@ class Palette:
         Vertical margin for the popup frame dim,
         relative to self.inner_frame.
         """
+
+        # ==================================
+        # AMOUNT MANAGING
+        # ==================================
+
+        self.full_card_managing_size_percentage: float = full_card_managing_size_percentage
+        """
+        The percentage of the size of the width, height of the rect to
+        render the full card into, relative to RenderableCardListviewer.frame_dim.
+        """
+        self.card_amount_menu_bar_width_p: float = card_amount_menu_bar_width_p
+        """
+        Width percentage of the menu bar, relative to RenderableCardListviewer.width.
+        """
+        self.card_amount_menu_bar_height_p: float = card_amount_menu_bar_height_p
+        """
+        Height percentage of the menu bar, relative to RenderableCardListviewer.height.
+        """
+        self.card_amount_menu_bar_background_color: color_rgba_t = card_amount_menu_bar_background_color
+        """
+        Background color for the card amount menu bar.
+        """
+        self.card_amount_menu_bar_text_hmargin: float = card_amount_menu_bar_text_hmargin
+        """
+        The margin applied horizontally to the menu bar for the text rect.
+        """
+        self.card_amount_menu_bar_text_vmargin: float = card_amount_menu_bar_text_vmargin
+        """
+        The margin applied vertically to the menu bar for the text rect.
+        """
+        self.card_amount_menu_bar_lt_amount_gt_split: list[float] = card_amount_menu_bar_lt_amount_gt_split
+        """
+        The splits used for: < 3/8 >, to position <, MAIN_TEXT, >.
+        """
+        self.card_amount_menu_bar_text_color: color_rgb_t = card_amount_menu_bar_text_color
+        """
+        The text color the text will be rendered in.
+        """
+
+        if (self.card_amount_menu_bar_lt_amount_gt_split is None):
+            self.card_amount_menu_bar_lt_amount_gt_split = [0.15, 0.7, 0.15]
+
+
 
         # ==================================
         # MAIN LIST
@@ -239,6 +296,10 @@ class Palette:
         self.select_main_list_state_color: color_rgb_t = select_main_list_state_color
         """
         Color of the text inside the info panel for the selection main list state.
+        """
+        self.edit_main_list_state_color: color_rgb_t = edit_main_list_state_color
+        """
+        Color for the text inside the info panel for card editing.
         """
         self.card_selected_in_selection_state_color: color_rgb_t = card_selected_in_selection_state_color
         """
