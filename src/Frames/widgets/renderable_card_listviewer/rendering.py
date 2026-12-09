@@ -650,7 +650,10 @@ def renderable_card_listviewer_recalculate_main_list_positions(
 
             if rclv.main_list_view_state == SHOW_SEARCH:
                 #look for missing indices
-                if searching_missing_dict[cardclass] >= searched_group_cardlist[cardclass]:
+                if cardclass not in searching_missing_dict:
+                    searching_missing_dict[cardclass] = 0
+
+                if (cardclass not in searched_group_cardlist or searching_missing_dict[cardclass] >= searched_group_cardlist[cardclass]):
                     rclv.missing_cards_from_full_cardlist_indices.add(card_id_index)
 
                 searching_missing_dict[cardclass] += 1 #amount is 1

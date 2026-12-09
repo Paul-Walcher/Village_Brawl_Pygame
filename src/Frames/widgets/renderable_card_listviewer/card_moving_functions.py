@@ -132,7 +132,7 @@ def dump_moving_cards(rclv: RenderableCardListviewer, n_cards: int) -> None:
     sorted_first_n_indices: list[int] = first_n_indices.copy()
     sorted_first_n_indices.sort()
     first_skip_idx: int = 0 #first index referencing the element at first_n_indices
-                            #since first_n_indices is sorted, if we reach the lement skip it
+                            #since first_n_indices is sorted, if we reach the element skip it
                             #the increase first_skip_idx by 1
 
     remaining_indices_mapped: OrderedDict[int, int] = OrderedDict()
@@ -153,24 +153,29 @@ def dump_moving_cards(rclv: RenderableCardListviewer, n_cards: int) -> None:
         #if this is the dump spot
         if id_index == rclv.selected_card_index:
 
-            #placing the current idx
-            mlist_idx: int = rclv.main_list_cards_dict[id_index][0]
-            cardclass, amount = rclv.main_list_cards[mlist_idx]
-
-            if current_cardclass is None:
-                current_cardclass = cardclass
-                current_sum = amount
-
-            elif current_cardclass != cardclass:
-
-                new_cardorder.append( (current_cardclass, current_sum) )
-
-                current_cardclass = cardclass
-                current_sum = amount
-
+            if (sorted_first_n_indices[first_skip_idx] == id_index):
+                first_skip_idx += 1
+                true_idx -= 1 #since it will be increased  later, it gets a sub now
             else:
-                #same cardclass
-                current_sum += amount
+
+                #placing the current idx
+                mlist_idx: int = rclv.main_list_cards_dict[id_index][0]
+                cardclass, amount = rclv.main_list_cards[mlist_idx]
+
+                if current_cardclass is None:
+                    current_cardclass = cardclass
+                    current_sum = amount
+
+                elif current_cardclass != cardclass:
+
+                    new_cardorder.append( (current_cardclass, current_sum) )
+
+                    current_cardclass = cardclass
+                    current_sum = amount
+
+                else:
+                    #same cardclass
+                    current_sum += amount
 
             #now adding all
             for dump_idx in first_n_indices:
