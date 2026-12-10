@@ -10,6 +10,7 @@ import pygame
 from cardgroup import Cardgroup
 
 from Frames.widgets.renderable_card_listviewer.states import *
+from Frames.widgets.renderable_card_listviewer import card_amount_managing_functions
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.renderable_card_listviewer import RenderableCardListviewer
@@ -23,14 +24,67 @@ def card_amount_managing_escape_pressed(rclv: RenderableCardListviewer) -> None:
     """
     Used internally in this file.
     """
-    rclv.finalize_managing_card_amount()
 
-def card_amount_managing_back_pressed(rclv: RenderableCardListviewer) -> None:
-    """
-    Used internally in this file.
-    """
-    rclv.finalize_managing_card_amount()
+    #comparing if amount changed
+    camount: int = Cardgroup.cardlist(rclv.groups[rclv.shown_group])[rclv.amount_managed_card]
 
+    if (camount == rclv.amount_managed_card_current_amount):
+        #no change
+        rclv.finalize_managing_card_amount()
+    else:
+        #change state, then continue
+        card_amount_managing_functions.initialize_final_popup(rclv)
+
+
+def card_amount_managing_left_pressed(rclv: RenderableCardListviewer) -> None:
+    """
+    Decreases card amount by 1
+    """
+
+    rclv.amount_managed_card_current_amount -= 1
+    rclv.amount_managed_card_current_amount = max(rclv.amount_managed_card_current_amount, 0)
+
+    rclv.render_managing_card_amount_text_surface()
+    rclv.raise_prerender_flag()
+
+def card_amount_managing_left_and_shift_pressed(rclv: RenderableCardListviewer) -> None:
+    """
+    Decreases card amount by 10
+    """
+
+    rclv.amount_managed_card_current_amount -= 10
+    rclv.amount_managed_card_current_amount = max(rclv.amount_managed_card_current_amount, 0)
+
+    rclv.render_managing_card_amount_text_surface()
+    rclv.raise_prerender_flag()
+
+def card_amount_managing_right_pressed(rclv: RenderableCardListviewer) -> None:
+    """
+    Increases card amount by 1
+    """
+
+    rclv.amount_managed_card_current_amount += 1
+    rclv.amount_managed_card_current_amount = min(
+                                                    rclv.amount_managed_card_current_amount,
+                                                    rclv.amount_managed_card_max_amount
+                                                    )
+
+    rclv.render_managing_card_amount_text_surface()
+    rclv.raise_prerender_flag()
+
+def card_amount_managing_right_and_shift_pressed(rclv: RenderableCardListviewer) -> None:
+    """
+    Increases card amount by 10
+    """
+
+    rclv.amount_managed_card_current_amount += 10
+    rclv.amount_managed_card_current_amount = min(
+                                                    rclv.amount_managed_card_current_amount,
+                                                    rclv.amount_managed_card_max_amount
+                                                    )
+
+    rclv.render_managing_card_amount_text_surface()
+    rclv.raise_prerender_flag()
 
 def left_pressed(rclv: RenderableCardListviewer):
 

@@ -16,8 +16,10 @@ from Frames.cardinfo_frames import (
                                         ExplorerInfoFrame,
                                         map_cardinfo_to_info_frame
                                     )
+from Frames.widgets.renderable_card_listviewer import keypress_functions
 
 from Frames.widgets.renderable_card_listviewer.states import *
+from Frames.widgets.renderable_card_listviewer import card_amount_managing_functions
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.renderable_card_listviewer import RenderableCardListviewer
@@ -106,6 +108,37 @@ def tick(rclv: RenderableCardListviewer) -> None:
             else:
                 if rclv.prev_state == MAIN_LIST_FOCUSED and rclv.n_cards_shown > 0:
                     rclv.card_pressed_animation()
+
+        elif rclv.state == MANAGING_CARD_AMOUNT:
+
+            if rclv.key_clock.elapsed() >= rclv.palette.card_amount_key_delay:
+
+                if rclv.key_pressed(pygame.K_LEFT) or rclv.key_pressed(KeyAlternatives.LEFT_ALTERNATIVE):
+
+                    if rclv.key_pressed(pygame.K_LSHIFT):
+                        keypress_functions.card_amount_managing_left_and_shift_pressed(rclv)
+                    else:
+                        keypress_functions.card_amount_managing_left_pressed(rclv)
+
+                    rclv.key_clock.start()
+
+                elif rclv.key_pressed(pygame.K_RIGHT) or rclv.key_pressed(KeyAlternatives.RIGHT_ALTERNATIVE):
+
+                    if rclv.key_pressed(pygame.K_LSHIFT):
+                        keypress_functions.card_amount_managing_right_and_shift_pressed(rclv)
+                    else:
+                        keypress_functions.card_amount_managing_right_pressed(rclv)
+
+                    rclv.key_clock.start()
+
+                if  rclv.key_pressed(pygame.K_ESCAPE) or rclv.key_pressed(KeyAlternatives.BACK_KEY)\
+                    or rclv.key_pressed(pygame.K_RETURN) or rclv.key_pressed(KeyAlternatives.ENTER_ALTERNATIVE):
+
+                    keypress_functions.card_amount_managing_escape_pressed(rclv)
+
+                    rclv.key_clock.start()
+
+
 
         else:
             # accept inputs
@@ -306,6 +339,26 @@ def tick(rclv: RenderableCardListviewer) -> None:
                 rclv.state = MAIN_LIST_FOCUSED
 
                 rclv.cardinfo_frame = None
+
+    elif rclv.state == MANAGING_CARD_AMOUNT_FINAL_POPUP_SHOWN:
+
+        ret: Frame = rclv.amount_managed_final_popup.tick()
+
+        if (ret is None):
+            rclv.finalize_managing_card_amount(change_card_amount=False)
+
+        else:
+            for event in rclv.amount_managed_final_popup.poll_events():
+
+                if event.type == Frame.EventTypes.VISUAL_UPDATE:
+                    rclv.raise_prerender_flag()
+
+                elif event.type == Popup.EventTypes.OPTION_SELECTED:
+
+                    card_amount_managing_functions.handle_final_popup_decision(
+                                                                                rclv=rclv,
+                                                                                decision_idx=event.option_index
+                                                                                )
 
     # Only redraw when visible state changed, an explicit invalidation was
     # raised elsewhere, or a continuously animated element needs a new frame.

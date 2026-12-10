@@ -676,6 +676,41 @@ class Popup(Frame):
                                                     )
                         )
 
+    def select_option(self, index: int) -> bool:
+        """
+        Tries to select the option of the given index.
+        Returns true on success, false on failure.
+        """
+
+        if self.options is None:
+            return False
+
+        if (index < 0) or (index >= len(self.options)):
+            return False
+
+        self.option_index = index
+        self.raise_prerender_flag()
+
+        return True
+
+    def get_option_pages(self) -> list[tuple[colored_page_t, colored_page_t]]:
+        """
+        Returns a list of:
+
+        [(option1.text, option1.highlighted_text), ...]
+        """
+
+        if self.options is None:
+            return None
+
+        return [
+                    (
+                        self.options[i].option_text.copy(),
+                        self.options[i].highlighted_option_text.copy()
+                    ) for i in range(len(self.options))
+                ]
+
+
     #===========================
     # EVENT BINDING
     #===========================

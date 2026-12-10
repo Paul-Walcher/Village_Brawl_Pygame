@@ -23,6 +23,53 @@ if TYPE_CHECKING:
                             rendered_surface_position_tuples_t
                             )
 
+def initialize_final_popup(rclv: RenderableCardListviewer) -> None:
+    """
+    Initializes the final popup state.
+    """
+
+    #creating the popup
+    prev_amount: int = Cardgroup.cardlist(rclv.groups[rclv.shown_group])[rclv.amount_managed_card]
+    rclv.amount_managed_final_popup = rclv.create_popup_menu(
+                                                                text_page=[
+                                                                            "Confirm",
+                                                                            graphics.page_to_str(rclv.amount_managed_card.info().name),
+                                                                            f"{prev_amount} -> {rclv.amount_managed_card_current_amount}"
+                                                                            ],
+                                                                option_pages=[
+                                                                                ["YES"],
+                                                                                ["NO"],
+                                                                                ["CANCEL"]
+                                                                                ]
+                                                                )
+    rclv.amount_managed_final_popup.select_option(0)
+    rclv.amount_managed_final_popup.focus()
+
+    rclv.clear_pygame_events()
+    rclv.state = MANAGING_CARD_AMOUNT_FINAL_POPUP_SHOWN
+    rclv.raise_prerender_flag()
+
+def handle_final_popup_decision(rclv: RenderableCardListviewer, decision_idx: int) -> None:
+    """
+    Handles the final popup decision.
+    """
+
+    if decision_idx == 0: #YES
+        rclv.finalize_managing_card_amount(change_card_amount=True)
+
+    elif decision_idx == 1: #NO
+        rclv.finalize_managing_card_amount(change_card_amount=False)
+
+    elif decision_idx == 2: #CANCEL
+
+        rclv.amount_managed_final_popup = None
+        rclv.state = MANAGING_CARD_AMOUNT
+        rclv.raise_prerender_flag()
+
+    rclv.focus()
+    rclv.key_clock.start()
+
+
 def _prerender_amount_managed_surface(rclv: RenderableCardListviewer) -> None:
     """
     Prerenders the managing amount surface.
@@ -104,7 +151,6 @@ def render_managing_card_amount_text_surface(rclv: RenderableCardListviewer) -> 
         graphics.render_rendered_surface_position_tuples(rclv.amount_managed_menu_bar_surface, rclv.amount_managed_gt_rendered)
 
 
-
 def initialize_managing_card_amount(rclv: RenderableCardListviewer) -> None:
     """
     Initializes the managing card amount pipeline.
@@ -139,6 +185,8 @@ def initialize_managing_card_amount(rclv: RenderableCardListviewer) -> None:
     #already rendering the
 
     rclv.state = MANAGING_CARD_AMOUNT
+    rclv.raise_prerender_flag()
+    rclv.key_clock.start()
 
 def finalize_managing_card_amount(
                                     rclv: RenderableCardListviewer,
@@ -183,6 +231,15 @@ def finalize_managing_card_amount(
 
     rclv.amount_managed_background_surface = None
     rclv.managing_card_amount_final_popup = None
+    rclv.amount_managed_card_preview_surface = None
+    rclv.amount_managed_menu_bar_surface = None
+    rclv.amount_managed_lt_rendered = None
+    rclv.amount_managed_text_rendered = None
+    rclv.amount_managed_gt_rendered = None
+
 
     rclv.state = NOTHING_FOCUSED
     rclv.selected_card_index = -1
+
+    if (change_card_amount):
+        rclv.reload_current_group(keep_current_state=False)

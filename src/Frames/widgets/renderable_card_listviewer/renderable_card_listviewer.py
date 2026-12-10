@@ -921,6 +921,12 @@ class RenderableCardListviewer(Frame):
         The rendered text for the gt sign.
         """
 
+        #for the final popup
+        self.amount_managed_final_popup: Popup = None
+        """
+        The final amount managing confirmation popup.
+        """
+
         # ==================================
         # TIME CONTROL
         # ==================================
@@ -1273,6 +1279,17 @@ class RenderableCardListviewer(Frame):
         """
         return renderable_card_listviewer_render_full_image(self, cinfo=cinfo, custom_rect=custom_rect)
 
+    def create_popup_menu(
+                            self,
+                            text_page: page_t,
+                            option_pages: list[page_t]
+                            ) -> Popup:
+        """
+        Uses rendering.create_popup_menu(rclv, text_page, option_pages)
+
+        Creates and returns a popup menu with the given messages.
+        """
+        return rendering.create_popup_menu(self, text_page=text_page, option_pages=option_pages)
 
     def get_card_subtext(
                         self,

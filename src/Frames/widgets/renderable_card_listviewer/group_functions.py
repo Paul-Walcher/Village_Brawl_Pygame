@@ -89,40 +89,17 @@ def initialize_group_deletion(rclv: RenderableCardListviewer, group_to_delete: s
     Creates the popup, then changes the state.
     """
 
-    rclv.group_deletion_popup = Popup(
-        frame_dim=rclv.popup_frame_dim,
-        data=None,
-        parent_frame=rclv,
-        focus_group=rclv.focus_group,
-        has_focus=True,
-        font=rclv.palette.font,
-        text=[
-            [("Do you really want", Colors.WHITE)],
-            [("to delete group",
-              Colors.WHITE)],
-            [(f"{group_to_delete}?",
-              Colors.WHITE)]
-        ],
-        background_color=Colors.BLACK,
-        options=[
-            Popup.Option(
-                option_text=graphics.str_to_colored_page(
-                    text="YES", text_color=Colors.WHITE),
-                highlighted_option_text=graphics.str_to_colored_page(
-                    text="YES", text_color=Colors.BLACK),
-                background_color=Colors.BLACK,
-                highlighted_background_color=Colors.CYAN
-            ),
-            Popup.Option(
-                option_text=graphics.str_to_colored_page(
-                    text="NO", text_color=Colors.WHITE),
-                highlighted_option_text=graphics.str_to_colored_page(
-                    text="NO", text_color=Colors.BLACK),
-                background_color=Colors.BLACK,
-                highlighted_background_color=Colors.CYAN
-            )
-        ]
-    )
+    rclv.group_deletion_popup = rclv.create_popup_menu(
+                                                        text_page=[
+                                                            "Do you really want",
+                                                            "to delete group",
+                                                            f"{group_to_delete}?"
+                                                              ],
+                                                        option_pages=[
+                                                                        ["YES"],
+                                                                        ["NO"]
+                                                                        ]
+                                                        )
 
     rclv.clear_pygame_events()
 
@@ -314,7 +291,11 @@ def get_selected_card_with_amount(rclv: RenderableCardListviewer) -> tuple[Type[
         text_rect, \
         cy = rclv.main_list_cards_dict[rclv.selected_card_index]
 
-    return rclv.main_list_cards[main_list_cards_index]
+    ctype: Type[PlaysetEntity] = rclv.main_list_cards[main_list_cards_index][0]
+
+    clist: cardlist_t = Cardgroup.cardlist(rclv.groups[rclv.shown_group])
+
+    return (ctype, clist[ctype])
 
 def cardorder_from_main_list_cards(rclv: RenderableCardListviewer) -> cardorder_t:
     """

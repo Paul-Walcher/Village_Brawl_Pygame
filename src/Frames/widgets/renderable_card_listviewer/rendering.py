@@ -20,6 +20,7 @@ from templates.renderable_cardinfo import Renderable_CardInfo
 from templates.playset_entity import PlaysetEntity
 from templates.tag_template import Tag_Template
 
+from Frames.widgets.popup import Popup
 from Frames.widgets.fading_info_text_frame import (
                                                     FadingInfoTextSeverity,
                                                     FadingInfoText,
@@ -386,10 +387,16 @@ def renderable_card_listviewer_prerender(rclv: RenderableCardListviewer) -> None
 
     rclv.surface.fill(rclv.palette.main_list_color)
 
-    if (rclv.state == MANAGING_CARD_AMOUNT or rclv.state == MANAGING_CARD_AMOUNT_FINAL_POPUP_SHOWN):
+    if (rclv.state == MANAGING_CARD_AMOUNT):
 
         rclv.surface.blit(rclv.amount_managed_background_surface, (0, 0))
         rclv.surface.blit(rclv.amount_managed_menu_bar_surface, rclv.amount_managed_menu_bar_pos)
+        return
+
+    if (rclv.state == MANAGING_CARD_AMOUNT_FINAL_POPUP_SHOWN):
+
+        rclv.surface.blit(rclv.amount_managed_background_surface, (0, 0))
+        rclv.amount_managed_final_popup.render(rclv.surface)
         return
 
     rclv.menu_label_surface.fill(rclv.palette.menu_palette.menu_label_color)
@@ -1245,3 +1252,40 @@ def create_searching_widgets(rclv: RenderableCardListviewer) -> None:
                                                                             vertical_centered=True
                                                                             )
     rclv.raise_prerender_flag()
+
+def create_popup_menu(
+                        rclv: RenderableCardListviewer,
+                        text_page: page_t,
+                        option_pages: list[page_t]
+                        ) -> Popup:
+    """
+    Creates and returns a popup menu,
+    using the palette from rclv.
+    """
+
+    new_popup = Popup(
+                        frame_dim=rclv.popup_frame_dim,
+                        data=None,
+                        parent_frame=rclv,
+                        focus_group=rclv.focus_group,
+                        has_focus=True,
+                        font=rclv.palette.font,
+                        text=graphics.page_to_colored_page(page=text_page, text_color=rclv.palette.popup_text_color),
+                        background_color=rclv.palette.popup_background_color,
+                        options=[
+                            Popup.Option(
+                                option_text=graphics.page_to_colored_page(
+                                                    option_page,
+                                                    rclv.palette.popup_option_text_color
+                                                    ),
+                                highlighted_option_text=graphics.page_to_colored_page(
+                                                    option_page,
+                                                    rclv.palette.popup_option_highlighted_text_color
+                                                    ),
+                                background_color=rclv.palette.popup_option_background_color,
+                                highlighted_background_color=rclv.palette.popup_option_highlighted_background_color
+                            )
+                            for option_page in option_pages
+                        ]
+                    )
+    return new_popup

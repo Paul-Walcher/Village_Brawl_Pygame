@@ -125,7 +125,15 @@ class Palette:
                     card_amount_menu_bar_text_vmargin: float = 0.25,
                     card_amount_menu_bar_lt_amount_gt_split: list[float] = None, #[lt, space, middle_text, space, gt]
                     card_amount_menu_bar_text_color: color_rgb_t = Colors.WHITE,
+                    card_amount_key_delay: float = 250,#ms, defines how long between keypresses are detected.
 
+                    #popup
+                    popup_text_color: color_rgb_t = Colors.WHITE,
+                    popup_background_color: color_rgb_t = Colors.BLACK,
+                    popup_option_text_color: color_rgb_t = Colors.WHITE,
+                    popup_option_background_color: color_rgb_t = Colors.BLACK,
+                    popup_option_highlighted_text_color: color_rgb_t = Colors.BLACK,
+                    popup_option_highlighted_background_color: color_rgb_t = Colors.CYAN,
                     #animation times
 
                     # ms when scrolling one row upor down, this is the duration it takes
@@ -213,6 +221,10 @@ class Palette:
         """
         The text color the text will be rendered in.
         """
+        self.card_amount_key_delay: float = card_amount_key_delay
+        """
+        The delay between increase/decrease key inputs.
+        """
 
         if (self.card_amount_menu_bar_lt_amount_gt_split is None):
             self.card_amount_menu_bar_lt_amount_gt_split = [0.1, 0.15, 0.5, 0.15, 0.1]
@@ -220,7 +232,35 @@ class Palette:
             if (len(self.card_amount_menu_bar_lt_amount_gt_split != 5)):
                 raise RuntimeError("card_amount_menu_bar_lt_amount_gt_split needs to look like: [lt, space, middle_text, space, gt]")
 
+        # ==================================
+        # POPUP
+        # ==================================
 
+        #popup
+        self.popup_text_color: color_rgb_t = popup_text_color
+        """
+        Text color of the popup.
+        """
+        self.popup_background_color: color_rgb_t = popup_background_color
+        """
+        Background color of the popup.
+        """
+        self.popup_option_background_color: color_rgb_t = popup_option_background_color
+        """
+        Background color for an unhighlighted option.
+        """
+        self.popup_option_text_color: color_rgb_t = popup_option_text_color
+        """
+        Text color for an unhighlighted option
+        """
+        self.popup_option_highlighted_background_color: color_rgb_t = popup_option_highlighted_background_color
+        """
+        Background color for an highlighted option
+        """
+        self.popup_option_highlighted_text_color: color_rgb_t = popup_option_highlighted_text_color
+        """
+        Text color for an highlighted option
+        """
 
         # ==================================
         # MAIN LIST
