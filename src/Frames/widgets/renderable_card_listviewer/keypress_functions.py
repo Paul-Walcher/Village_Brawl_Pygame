@@ -15,6 +15,22 @@ if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.renderable_card_listviewer import RenderableCardListviewer
     from Cardgroup import (cardlist_t, cardorder_t, group_t)
 
+#==================================
+# CARD MANAGING KEYPRESS FUNCTIONS
+#==================================
+
+def card_amount_managing_escape_pressed(rclv: RenderableCardListviewer) -> None:
+    """
+    Used internally in this file.
+    """
+    rlcv.finalize_managing_card_amount()
+
+def card_amount_managing_back_pressed(rclv: RenderableCardListviewer) -> None:
+    """
+    Used internally in this file.
+    """
+    rclv.finalize_managing_card_amount()
+
 
 def left_pressed(rclv: RenderableCardListviewer):
 
@@ -188,6 +204,10 @@ def enter_pressed(rclv: RenderableCardListviewer):
 
     elif rclv.state == MAIN_LIST_FOCUSED:
 
+        if (rclv.main_list_state == MainListState.EDITING_STATE):
+            rclv.initialize_managing_card_amount()
+            return
+
         if rclv.searching_active:
             #adding potential card from full-cardlist
             rclv.try_add_card_from_full_cardlist_in_search()
@@ -214,6 +234,10 @@ def enter_pressed(rclv: RenderableCardListviewer):
 def long_enter_pressed(rclv: RenderableCardListviewer):
 
     if rclv.state == MAIN_LIST_FOCUSED:
+
+        if (rclv.main_list_state == MainListState.MANAGING_CARD_AMOUNT):
+            rclv.initialize_managing_card_amount()
+            return
         # if the selection main list state is active, select all
         if rclv.main_list_state == MainListState.INFO_STATE:
 
@@ -239,6 +263,8 @@ def back_pressed(rclv: RenderableCardListviewer):
 
     if rclv.state == DROPDOWN_MENU_ACTIVE:
         rclv.state = NOTHING_FOCUSED
+    elif rclv.state == MANAGING_CARD_AMOUNT:
+        card_amount_managing_back_pressed(rclv)
 
 def escape_pressed(rclv: RenderableCardListviewer):
 
@@ -251,6 +277,9 @@ def escape_pressed(rclv: RenderableCardListviewer):
             rclv.searching_active = False
         else:
             rclv.raise_exit_flag()
+    elif rclv.state == MANAGING_CARD_AMOUNT:
+        card_amount_managing_escape_pressed(rclv)
+        return
     else:
 
         rclv.state = NOTHING_FOCUSED

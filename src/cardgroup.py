@@ -275,6 +275,120 @@ class Cardgroup:
         """
         return [(cclass, amount) for (cclass, amount) in cardlist.items()]
 
+    @staticmethod
+    def remove_first_n_of_same_type_from_group(
+                                                group: group_t,
+                                                type_to_remove: Type[PlaysetEntity],
+                                                amount_to_remove: int
+                                                ) -> group_t:
+        """
+        Returns a group that is similar to the given group,
+        with type_to_remove amount_to_remove times removed,
+        while keeping cardlist and cardorder intact.
+
+        If either there was no group of that type,
+        or more cards have been tried to remove than present,
+        this function returns None.
+        """
+
+        if amount_to_remove < 0:
+            raise RuntimeError("Amount to remove must be > 0!")
+
+        new_group: group_t = Cardgroup.copy_group(group)
+        clist: cardlist_t = Cardgroup.cardlist(new_group)
+        corder: cardorder_t = Cardgroup.cardorder(new_group)
+
+        if type_to_remove not in clist or (clist[type_to_remove] < amount_to_remove):
+            return None
+
+        new_cardlist: cardlist_t = Cardgroup.copy_cardlist(clist)
+        new_cardlist[type_to_remove] -= amount_to_remove
+
+        cards_to_remove: int = amount_to_remove
+        new_cardorder: list = []
+
+        for (cclass, amount) in corder:
+
+            if (cclass == type_to_remove):
+
+                if (amount <= cards_to_remove):
+                    cards_to_remove -= amount
+                    continue
+                else:
+                    new_cardorder.append((cclass, amount - cards_to_remove))
+                    cards_to_remove = 0
+
+            else:
+                new_cardorder.append((cclass, amount))
+
+        Cardgroup.cardlist(group=new_group, cardlist=new_cardlist)
+        Cardgroup.cardorder(group=new_group, cardorder=new_cardorder)
+
+        return new_group
+
+    @staticmethod
+    def add_cards_to_group(
+                            group: group_t,
+                            cardlist: cardlist_t,
+                            added_order: cardorder_t = None
+                            ) -> group_t:
+        """
+        This function adds the cards given in cardlist to the
+        group, and returns a new one.
+        The old group is not changed.
+        """
+
+        new_group: group_t = Cardgroup.copy_group(group)
+
+        new_cardlist: cardlist_t = Cardgroup.cardlist(group=new_group)
+        new_cardorder: cardorder_t = Cardgroup.cardorder(group=new_group)
+
+        for (cclass, amount) in cardlist.items():
+
+            if (cclass not in new_cardlist):
+                new_cardlist[cclass] = 0
+
+            new_cardlist[cclass] += amount
+
+        #adding to cardorder
+
+        if added_order is not None:
+            new_cardorder.extend(added_order)
+        else:
+
+            last_order_entry: tuple[Type[PlaysetEntity], int] = None
+
+            if (len(new_cardorder) > 0):
+                last_order_entry = new_cardorder[-1]
+
+            for (cclass, amount) in cardlist.items():
+
+                ltype: Type[PlaysetEntity] = None
+                lamount: int = None
+
+                if (last_order_entry is not None):
+                    ltype, lamount = last_order_entry
+
+                if (ltype is not None and ltype == cclass):
+
+                    new_entry: tuple[Type[PlaysetEntity], int] = (cclass, lamount + amount)
+                    new_cardorder[-1] = new_entry
+                    last_order_entry = new_entry
+
+                else:
+
+                    new_entry: tuple[Type[PlaysetEntity], int] = (cclass, amount)
+                    new_cardorder.append(new_entry)
+                    last_order_entry = new_entry
+
+        Cardgroup.cardlist(group=new_group, cardlist=new_cardlist)
+        Cardgroup.cardorder(group=new_group, cardorder=new_cardorder)
+
+        return new_group
+
+
+
+
     #==========================
     # GETTER AND SETTER FUNCTIONS GROUP
     #==========================

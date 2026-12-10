@@ -56,6 +56,7 @@ SEARCHING_ACTIVE: id_t = R_ID()
 SEARCHING_TEXTINPUT_FOCUSED: id_t = R_ID() #for when the textinput is focused in searching
 
 MANAGING_CARD_AMOUNT: id_t = R_ID()
+MANAGING_CARD_AMOUNT_FINAL_POPUP_SHOWN: id_t = R_ID()
 
 # ==================================
 # VIEW STATES

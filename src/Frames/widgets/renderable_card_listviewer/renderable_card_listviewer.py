@@ -161,6 +161,14 @@ class RenderableCardListviewer(Frame):
                                                                                 ],
                                                                         fading_duration=STANDARD_INFO_TEXT_FADING_DURATION
                                                                         )
+    FULL_CARDLIST_UNEDITABLE_INFO_TEXT: FadingInfoText = FadingInfoText(
+                                                                            severity=FadingInfoTextSeverity.WARNING,
+                                                                            page=[
+                                                                                    "The Full Cardlist",
+                                                                                    "cannot be edited"
+                                                                                    ],
+                                                                            fading_duration=STANDARD_INFO_TEXT_FADING_DURATION
+                                                                            )
 
 
     def GET_CURRENT_ROW_SHOWN_INFO_TEXT(self, current_row: int, max_row: int) -> FadingInfoText:
@@ -834,6 +842,22 @@ class RenderableCardListviewer(Frame):
         """
         The card that is being managed.
         """
+        self.amount_managed_card_current_amount: int = None
+        """
+        The current amount of the managed card.
+        """
+        self.amount_managed_card_max_amount: int = None
+        """
+        The maximum amount the managed card can take on.
+        """
+        self.managing_amount_background_surface: pygame.Surface = None
+        """
+        The surface used for displaying the background.
+        """
+        self.managing_card_amount_final_popup: Popup = None
+        """
+        The final popup to confirm the change.
+        """
 
 
         # ==================================
@@ -1176,7 +1200,7 @@ class RenderableCardListviewer(Frame):
                                                             )
 
 
-    def prerender_full_image(self, custom_rect: pygame.Rect = None) -> -> tuple[pygame.Surface, point_t]:
+    def prerender_full_image(self, custom_rect: pygame.Rect = None) -> tuple[pygame.Surface, point_t]:
         """
         Uses renderable_card_listviewer_prerender_full_image
         """
@@ -1727,6 +1751,27 @@ class RenderableCardListviewer(Frame):
         Deinitializes the card search.
         """
         card_searching_functions.finalize_card_searching(self)
+
+    # ==================================
+    # CARD AMOUNT MANAGING
+    # ==================================
+
+    def initialize_managing_card_amount(self) -> None:
+        """
+        Uses card_amount_managing_function.initialize_managing_card_amount
+
+        Initializes the managing card amount pipeline.
+        """
+        card_amount_managing_functions.initialize_managing_card_amount(self)
+
+    def finalize_managing_card_amount(self, change_card_amount: bool = False) -> None:
+        """
+        Uses card_amount_managing_function.finalize_managing_card_amount
+
+        IDeinitializes the managing card amount pipeline.
+        If change_card_amount == True, the amount in the shown group will be changed.
+        """
+        card_amount_managing_functions.finalize_managing_card_amount(self, change_card_amount=change_card_amount)
 
     # ==================================
     # GROUP DELETION

@@ -350,6 +350,13 @@ def renderable_card_listviewer_prerender(rclv: RenderableCardListviewer) -> None
     """
 
     rclv.surface.fill(rclv.palette.main_list_color)
+
+    if (rclv.state == MANAGING_CARD_AMOUNT or rclv.state == MANAGING_CARD_AMOUNT_FINAL_POPUP_SHOWN):
+
+        rclv.surface.fill(Colors.GREEN)
+        #rclv.surface.blit(rclv.managing_amount_background_surface, (0, 0))
+        return
+
     rclv.menu_label_surface.fill(rclv.palette.menu_palette.menu_label_color)
     # rendering visible cards
     rclv.render_list_with_yscroll()
