@@ -850,15 +850,76 @@ class RenderableCardListviewer(Frame):
         """
         The maximum amount the managed card can take on.
         """
-        self.managing_amount_background_surface: pygame.Surface = None
+        self.amount_managed_background_surface: pygame.Surface = None
         """
         The surface used for displaying the background.
         """
-        self.managing_card_amount_final_popup: Popup = None
+        self.amount_managed_final_popup: Popup = None
         """
         The final popup to confirm the change.
         """
 
+        #widgets
+        self.amount_managed_card_preview_rect: pygame.Rect = None
+        """
+        The preview rect for the amount managed card.
+        """
+        self.amount_managed_card_preview_surface: pygame.Surface = None
+        """
+        The surface of the managed card.
+        """
+        self.amount_managed_menu_bar_surface: pygame.Surface = None
+        """
+        The surface for the menu bar during amount managing.
+        """
+        self.amount_managed_card_preview_pos: point_t = None
+        """
+        Position of the rendered card preview.
+        """
+        self.amount_managed_menu_bar_rect: pygame.Rect = None
+        """
+        The rectangle for the menu bar of the amount managed.
+        """
+        self.amount_managed_menu_bar_text_rect: pygame.Rect = None
+        """
+        The rectangle after applying the margins.
+        """
+        self.amount_managed_menu_bar_pos: point_t = None
+        """
+        The position of the menu bar during amount managing.
+        """
+        self.amount_managed_menu_bar_width: int = None
+        """
+        The width of the amount managed menu bar.
+        """
+        self.amount_managed_menu_bar_height: int = None
+        """
+        The height of the amount managed menu bar.
+        """
+        self.amount_managed_lt_rect: pygame.Rect = None
+        """
+        The left rectangle for the decrease sign.
+        """
+        self.amount_managed_text_rect: pygame.Rect = None
+        """
+        The rectangle for the actual text.
+        """
+        self.amount_managed_gt_rect: pygame.Rect = None
+        """
+        The right rectangle for the increase sign.
+        """
+        self.amount_managed_lt_rendered: rendered_surface_position_tuples_t = None
+        """
+        The rendered text for the lt sign.
+        """
+        self.amount_managed_text_rendered: rendered_surface_position_tuples_t = None
+        """
+        The rendered middle text. e.g. 6/7 6 of 7 cards.
+        """
+        self.amount_managed_gt_rendered: rendered_surface_position_tuples_t = None
+        """
+        The rendered text for the gt sign.
+        """
 
         # ==================================
         # TIME CONTROL
@@ -1763,6 +1824,14 @@ class RenderableCardListviewer(Frame):
         Initializes the managing card amount pipeline.
         """
         card_amount_managing_functions.initialize_managing_card_amount(self)
+
+    def render_managing_card_amount_text_surface(self) -> None:
+        """
+        Uses card_amount_managing_functions.render_managing_card_amount_text_surface
+
+        Reprints the text after a change.
+        """
+        card_amount_managing_functions.render_managing_card_amount_text_surface(self)
 
     def finalize_managing_card_amount(self, change_card_amount: bool = False) -> None:
         """

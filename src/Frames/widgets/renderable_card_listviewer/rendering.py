@@ -122,6 +122,41 @@ def renderable_card_listviewer_rerender(rclv: RenderableCardListviewer) -> None:
     """
     FULL FRAME + BORDER FRAME
     """
+    #getting the card managing amount preview rect
+    rclv.amount_managed_card_preview_rect = graphics.apply_margins(
+                                                                    rclv.frame_dim,
+                                                                    rclv.palette.full_card_managing_size_percentage,
+                                                                    rclv.palette.full_card_managing_size_percentage
+                                                                    )
+    rclv.amount_managed_menu_bar_width = int(rclv.palette.card_amount_menu_bar_width_p * rclv.width)
+    rclv.amount_managed_menu_bar_height = int(rclv.palette.card_amount_menu_bar_height_p * rclv.height)
+
+    rclv.amount_managed_menu_bar_pos = (
+                                            (rclv.width // 2 - (rclv.amount_managed_menu_bar_width // 2)),
+                                            rclv.amount_managed_card_preview_rect.y\
+                                            + rclv.amount_managed_card_preview_rect.height
+                                        )
+
+    rclv.amount_managed_menu_bar_rect = pygame.Rect(
+                                                    0, 0,
+                                                    rclv.amount_managed_menu_bar_width,
+                                                    rclv.amount_managed_menu_bar_height
+                                                    )
+
+    rclv.amount_managed_menu_bar_text_rect = graphics.apply_margins(
+                                                                    rclv.amount_managed_menu_bar_rect,
+                                                                    rclv.palette.card_amount_menu_bar_text_hmargin,
+                                                                    rclv.palette.card_amount_menu_bar_text_vmargin
+                                                                    )
+
+    rclv.amount_managed_lt_rect,\
+    _s1,\
+    rclv.amount_managed_text_rect,\
+    _s2,\
+    rclv.amount_managed_gt_rect = graphics.split_rect_horizontally(
+                                                                    rclv.amount_managed_menu_bar_text_rect,
+                                                                    rclv.palette.card_amount_menu_bar_lt_amount_gt_split
+                                                                    )
 
     # resetting card index
     rclv.selected_card_index = 0
@@ -353,8 +388,8 @@ def renderable_card_listviewer_prerender(rclv: RenderableCardListviewer) -> None
 
     if (rclv.state == MANAGING_CARD_AMOUNT or rclv.state == MANAGING_CARD_AMOUNT_FINAL_POPUP_SHOWN):
 
-        rclv.surface.fill(Colors.GREEN)
-        #rclv.surface.blit(rclv.managing_amount_background_surface, (0, 0))
+        rclv.surface.blit(rclv.amount_managed_background_surface, (0, 0))
+        rclv.surface.blit(rclv.amount_managed_menu_bar_surface, rclv.amount_managed_menu_bar_pos)
         return
 
     rclv.menu_label_surface.fill(rclv.palette.menu_palette.menu_label_color)

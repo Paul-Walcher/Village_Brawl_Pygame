@@ -121,10 +121,10 @@ class Palette:
                     card_amount_menu_bar_width_p: float = 0.25,
                     card_amount_menu_bar_height_p: float = 0.1,
                     card_amount_menu_bar_background_color: color_rgba_t = (*Colors.BLACK, 100),
-                    card_amount_menu_bar_text_hmargin: float = 0.25,
-                    card_amount_menu_bar_text_vmargin: float = 0.1,
-                    card_amount_menu_bar_lt_amount_gt_split: list[float] = None,
-                    card_amount_menu_bar_text_color: color_rgb_t = Colors.YELLOW,
+                    card_amount_menu_bar_text_hmargin: float = 0.5,
+                    card_amount_menu_bar_text_vmargin: float = 0.25,
+                    card_amount_menu_bar_lt_amount_gt_split: list[float] = None, #[lt, space, middle_text, space, gt]
+                    card_amount_menu_bar_text_color: color_rgb_t = Colors.WHITE,
 
                     #animation times
 
@@ -215,7 +215,10 @@ class Palette:
         """
 
         if (self.card_amount_menu_bar_lt_amount_gt_split is None):
-            self.card_amount_menu_bar_lt_amount_gt_split = [0.15, 0.7, 0.15]
+            self.card_amount_menu_bar_lt_amount_gt_split = [0.1, 0.15, 0.5, 0.15, 0.1]
+        else:
+            if (len(self.card_amount_menu_bar_lt_amount_gt_split != 5)):
+                raise RuntimeError("card_amount_menu_bar_lt_amount_gt_split needs to look like: [lt, space, middle_text, space, gt]")
 
 
 

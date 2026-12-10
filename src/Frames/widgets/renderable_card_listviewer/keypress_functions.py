@@ -23,7 +23,7 @@ def card_amount_managing_escape_pressed(rclv: RenderableCardListviewer) -> None:
     """
     Used internally in this file.
     """
-    rlcv.finalize_managing_card_amount()
+    rclv.finalize_managing_card_amount()
 
 def card_amount_managing_back_pressed(rclv: RenderableCardListviewer) -> None:
     """
