@@ -31,6 +31,7 @@ from graphics import page_t, colored_page_t, surface_with_position_t, rendered_s
 from clock import Clock
 from event_queue_manager import Event
 from copy import deepcopy
+from context_data import ContextData
 from templates.renderable_cardinfo import Renderable_CardInfo
 from templates.playset_entity import PlaysetEntity
 from templates.tag_template import Tag_Template
@@ -101,6 +102,7 @@ from Frames.widgets.renderable_card_listviewer import card_selection_functions
 from Frames.widgets.renderable_card_listviewer import card_importing_functions
 from Frames.widgets.renderable_card_listviewer import card_searching_functions
 from Frames.widgets.renderable_card_listviewer import card_amount_managing_functions
+from Frames.widgets.renderable_card_listviewer import mouse_events
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.group_functions\
@@ -219,6 +221,7 @@ class RenderableCardListviewer(Frame):
     def __init__(
         self,
         frame_dim: pygame.Rect,  # frame dimension, into which it is rendered into
+        data: Any,
         # a dictionary of {RenderableCard(Class): amount}
         full_cardlist: cardlist_t,
         # must include at least one group. is {name: {"cardlist": {renderable_card: amount}, "mutable": (False/True), "is_copylist": (False/True)}}
@@ -264,7 +267,7 @@ class RenderableCardListviewer(Frame):
         Frame.__init__(
             self,
             frame_enum=FrameEnums.RENDERABLE_CARDLIST_VIEWER_WIDGET,
-            data=None,
+            data=data,
             frame_dim=frame_dim,
             parent_frame=parent_frame,
             focus_group=focus_group,
@@ -1143,6 +1146,24 @@ class RenderableCardListviewer(Frame):
         pass
 
     # ==================================
+    # EVENT BINDING
+    # ==================================
+
+    @override
+    def bind_events(self) -> None:
+        """
+        @overwrite: Frame.bind_events
+        """
+
+        if self.is_focused():
+            if (type(self.data) == ContextData):
+                if (self.data.mouse_enabled):
+                    self.add_pygame_event_callback(etype=pygame.MOUSEMOTION, data=None, putback=False, func=self.mouse_motion)
+                    self.add_pygame_event_callback(etype=pygame.MOUSEWHEEL, data=None, putback=False, func=self.mouse_wheel)
+                    self.add_pygame_event_callback(etype=pygame.MOUSEBUTTONDOWN, data=None, putback=False, func=self.mouse_button_down)
+                    self.add_pygame_event_callback(etype=pygame.MOUSEBUTTONUP, data=None, putback=False, func=self.mouse_button_up)
+
+    # ==================================
     # VALIDITY CHECKS
     # ==================================
 
@@ -1182,6 +1203,34 @@ class RenderableCardListviewer(Frame):
                     )
 
         # no error, groups were valid
+
+    # ==================================
+    # MOUSE_EVENTS
+    # ==================================
+
+    def mouse_motion(self, event: pygame.event.Event, data: Any) -> None:
+        """
+        Uses mouse_events.mouse_motion
+        """
+        mouse_events.mouse_motion(self, event, data)
+
+    def mouse_wheel(self, event: pygame.event.Event, data: Any) -> None:
+        """
+        Uses mouse_events.mouse_wheel
+        """
+        mouse_events.mouse_wheel(self, event, data)
+
+    def mouse_button_down(self, event: pygame.event.Event, data: Any) -> None:
+        """
+        Uses mouse_events.mouse_button_down
+        """
+        mouse_events.mouse_button_down(self, event, data)
+
+    def mouse_button_up(self, event: pygame.event.Event, data: Any) -> None:
+        """
+        Uses mouse_events.mouse_button_up
+        """
+        mouse_events.mouse_button_up(self, event, data)
 
     # ==================================
     # RENDERING

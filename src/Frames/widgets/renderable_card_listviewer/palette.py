@@ -26,6 +26,9 @@ class Palette:
                     self,
                     #the used font
                     font: pygame.font.Font = Fonts.STANDARD_FONT,
+                    #scroll speed
+                    xscroll_speed_multiplier: float = 1.0,
+                    yscroll_speed_multiplier: float = 5.0,
                     # card dimensions
                     cards_per_line: int = 8,
                     cards_per_column: int = 4,
@@ -152,6 +155,14 @@ class Palette:
                     fading_info_text_palette: FadingInfoTextPalette = None
                 ):
 
+        self.xscroll_speed_multiplier: float = xscroll_speed_multiplier
+        """
+        How much faster the xscroll becomes.
+        """
+        self.yscroll_speed_multiplier: float = yscroll_speed_multiplier
+        """
+        How much faster the yscroll becomes.
+        """
         self.cards_per_line: int = cards_per_line
         """
         Number of cards per line shown in the editor.

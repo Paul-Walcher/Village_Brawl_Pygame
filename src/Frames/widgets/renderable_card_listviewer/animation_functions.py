@@ -363,6 +363,7 @@ def initialize_cardinfo_frame(rclv: RenderableCardListviewer) -> None:
             explorer_enum=cinfo.card_enum,
             modules=rclv.modules,
             frame_dim=pygame.Rect(0, 0, rclv.width, rclv.height),
+            data=rclv.data,
             parent_frame=rclv,
             focus_group=rclv.focus_group,
             has_focus=True,
@@ -378,6 +379,7 @@ def initialize_cardinfo_frame(rclv: RenderableCardListviewer) -> None:
         rclv.cardinfo_frame = cinfo_frame_class(
             cardinfo=cinfo,
             frame_dim=pygame.Rect(0, 0, rclv.width, rclv.height),
+            data=rclv.data,
             parent_frame=rclv,
             focus_group=rclv.focus_group,
             has_focus=True,

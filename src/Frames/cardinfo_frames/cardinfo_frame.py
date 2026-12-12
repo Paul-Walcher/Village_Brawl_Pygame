@@ -339,7 +339,6 @@ class CardinfoFrame(Frame):
                     self.add_pygame_event_callback(etype=pygame.MOUSEWHEEL, data=None, putback=False, func=self.mouse_wheel)
                     self.add_pygame_event_callback(etype=pygame.MOUSEBUTTONUP, data=None, putback=False, func=self.mouse_button_up)
 
-
     def mouse_motion(self, event: pygame.event.Event, data: Any) -> None:
         """
         Focuses on the textbox if hovering.
@@ -357,6 +356,7 @@ class CardinfoFrame(Frame):
 
                 self.state = CardinfoFrame.TEXTBOX_FOCUSED
                 self.description_textbox.set_outline_size(self.textbox_outline_size_p)
+                self.raise_prerender_flag()
 
         elif self.state == CardinfoFrame.TEXTBOX_FOCUSED:
 
@@ -364,6 +364,7 @@ class CardinfoFrame(Frame):
 
                 self.state = CardinfoFrame.NOTHING_FOCUSED
                 self.description_textbox.set_outline_size(0)
+                self.raise_prerender_flag()
 
     def mouse_button_down(self, event: pygame.event.Event, data: Any) -> None:
         """

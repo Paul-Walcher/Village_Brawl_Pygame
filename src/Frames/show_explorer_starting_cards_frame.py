@@ -135,7 +135,7 @@ class ShowExplorerStartingCardsFrame(Frame):
 
         self.cardlistviewer = RenderableCardListviewer(
                                                         self.frame_dim.copy(),
-
+                                                        data=self.data,
                                                         full_cardlist=full_cardlist,
                                                         groups=group_dict,
                                                         modules=self.modules,

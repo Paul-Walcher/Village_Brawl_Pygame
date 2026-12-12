@@ -310,6 +310,7 @@ def tick(rclv: RenderableCardListviewer) -> None:
         for event in rclv.cardinfo_frame.poll_events():
 
             if event.type == CardinfoFrame.EventTypes.SLIDING_IN_FINISHED:
+                rclv.cardinfo_frame.finalize_sliding_in()
                 rclv.state = CARDINFO_SHOWN
 
     elif rclv.state == CARDINFO_SHOWN:
@@ -336,6 +337,7 @@ def tick(rclv: RenderableCardListviewer) -> None:
         for event in rclv.cardinfo_frame.poll_events():
 
             if event.type == CardinfoFrame.EventTypes.SLIDING_OUT_FINISHED:
+                rclv.cardinfo_frame.finalize_sliding_out()
                 rclv.state = MAIN_LIST_FOCUSED
 
                 rclv.cardinfo_frame = None
