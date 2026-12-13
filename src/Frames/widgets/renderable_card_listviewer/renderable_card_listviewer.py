@@ -1497,6 +1497,10 @@ class RenderableCardListviewer(Frame):
                 self.state == ENTER_PRESSED
                 and self.prev_state == MAIN_LIST_FOCUSED
             )
+            or (
+                self.state == MOUSE_ENTER_PRESSED
+                and self.prev_state == MAIN_LIST_FOCUSED
+            )
             or self.state == DROPDOWN_MENU_ACTIVE
             or self.info_text_active()
             or self.focused_text_input_subframe is not None

@@ -388,34 +388,6 @@ class ExpandableDropdownMenu(DropdownMenu):
                 )
             )
 
-    #getting the index of the option box the mouse is hovering over
-    def get_indices_from_mouse_pos(self, mpos: point_t) -> list[int]:
-        """
-        Returns a list of the indices tracing
-        the deferred dropdown menus of the option the mouse is currently hovering over,
-        or None if no option is selected.
-        """
-
-        prev_indices: list[int] = None
-
-        if self.deferred_dropdown_menu is not None:
-
-            prev_indices = self.deferred_dropdown_menu.get_indices_from_mouse_pos(mpos)
-
-        if prev_indices is not None:
-            prev_indices.insert(0, self.selected_index)
-            return prev_indices
-
-        #checking the boxframes
-        for i in range(len(self.boxframes)):
-
-            bframe, oframe, hoframe = self.boxframes[i]
-
-            if calculations.point_collides(point=mpos, rect=bframe):
-                return [i]
-
-        return None
-
     def is_deferred(self) -> bool:
         """
         returns if this dropdown menu is deferred
@@ -620,6 +592,62 @@ class ExpandableDropdownMenu(DropdownMenu):
                         )
 
         self.raise_prerender_flag()
+
+    def get_active_deferred_dropdown_menus(self) -> list[ExpandableDropdownMenu]:
+        """
+        Returns a list of active dropdown menus from left to right,
+        this dropdown menu included
+        """
+
+        dropdown_menus: list[ExpandableDropdownMenu] = [self]
+        deferred_menu: ExpandableDropdownMenu = self.deferred_dropdown_menu
+
+        while (deferred_menu is not None):
+
+            dropdown_menus.append(deferred_menu)
+            deferred_menu = deferred_menu.deferred_dropdown_menu
+
+        return dropdown_menus
+
+    @override
+    def get_option_frames(self) -> list[list[pygame.Rect]]:
+        """
+        Gets a list of list of ints, left to right.
+        Only gives back actually shown option frames.
+        """
+
+        oframes: list[list[int]] = [DropdownMenu.get_option_frames(self)]
+
+        deferred_menu: ExpandableDropdownMenu = self.deferred_dropdown_menu
+        adjust_position: Callable[[list[pygame.Rect], int], list[pygame.Rect]]\
+                        = lambda oframes, xshift: [pygame.Rect(r.x + xshift, r.y, r.width, r.height) for r in oframes]
+
+        xshift: int = self.width
+
+        while (deferred_menu is not None):
+
+            oframes.append(adjust_position(DropdownMenu.get_option_frames(deferred_menu), xshift))
+
+            xshift += deferred_menu.width
+            deferred_menu = deferred_menu.deferred_dropdown_menu
+
+        return oframes
+
+    def get_selected_indices(self) -> list[int]:
+        """
+        Returns the selected indices.
+        """
+
+        sindices: list[int] = [self.selected_index]
+
+        deferred_menu: ExpandableDropdownMenu = self.deferred_dropdown_menu
+
+        while (deferred_menu is not None):
+
+            sindices.append(deferred_menu.selected_index)
+            deferred_menu = deferred_menu.deferred_dropdown_menu
+
+        return sindices
 
     def select_options_deferred(self, indices: Sequence[int]) -> None:
         """

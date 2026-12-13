@@ -109,6 +109,11 @@ def tick(rclv: RenderableCardListviewer) -> None:
                 if rclv.prev_state == MAIN_LIST_FOCUSED and rclv.n_cards_shown > 0:
                     rclv.card_pressed_animation()
 
+        elif rclv.state == MOUSE_ENTER_PRESSED:
+            
+            if rclv.prev_state == MAIN_LIST_FOCUSED and rclv.n_cards_shown > 0:
+                rclv.card_pressed_animation()
+
         elif rclv.state == MANAGING_CARD_AMOUNT:
 
             if rclv.key_clock.elapsed() >= rclv.palette.card_amount_key_delay:

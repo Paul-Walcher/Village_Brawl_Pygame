@@ -296,6 +296,10 @@ class ScrollableDropdownMenu(ExpandableDropdownMenu):
         """
         Saving for displaying the highlighted text.
         """
+        self.rendered_texts_copy: list[rendered_surface_position_tuples_t] = None
+        """
+        Copy for the rendered texts.
+        """
 
         #initializing superclass
         ExpandableDropdownMenu.__init__(
@@ -417,6 +421,43 @@ class ScrollableDropdownMenu(ExpandableDropdownMenu):
                 return [i + self.scroll_index]
 
         return None
+
+    def render_option_texts(self) -> None:
+        """
+        Renders the options texts
+        """
+
+        okeys: list[DropDownKey] = self.get_options_n_showed()
+
+        self.rendered_texts = []
+        self.rendered_highlighted_texts = []
+
+        for i in range(self.n_options_shown):
+
+            dkey: DropDownKey = okeys[i]
+            tmb = self.boxframes[i][1]
+            htmb = self.boxframes[i][2]
+
+            self.rendered_texts.append(
+                                            graphics.render_page_from_chars_color(
+                                                                                    font=self.font,
+                                                                                    page=dkey.option_page,
+                                                                                    frame=tmb,
+                                                                                    centered=True,
+                                                                                    vertical_centered=True
+                                                                                    )
+                                        )
+
+            self.rendered_highlighted_texts.append(
+                                            graphics.render_page_from_chars_color(
+                                                                                    font=self.font,
+                                                                                    page=dkey.highlighted_option_page,
+                                                                                    frame=htmb,
+                                                                                    centered=True,
+                                                                                    vertical_centered=True
+                                                                                    )
+                                        )
+
 
     def n_options_scroll(self) -> int:
         """
@@ -721,6 +762,21 @@ class ScrollableDropdownMenu(ExpandableDropdownMenu):
 
             return trace
 
+    def get_scroll_indices(self) -> list[int]:
+        """
+        Returns the scroll indices from left to right,
+        only the shown scrolldropdownmenus.
+        """
+
+        scroll_indices: list[int] = [self.scroll_index]
+
+        deferred_menu: ScrollableDropdownMenu = self.deferred_dropdown_menu
+        while (deferred_menu is not None):
+            scroll_indices.append(deferred_menu.scroll_index)
+            deferred_menu = deferred_menu.deferred_dropdown_menu
+
+        return scroll_indices
+
     @override
     def select_options_deferred(self, indices: Sequence[int]) -> None:
         """
@@ -732,20 +788,21 @@ class ScrollableDropdownMenu(ExpandableDropdownMenu):
 
         idx = indices[0]
 
-        if idx < 0 or idx >= self.n_options():
+        if idx < 0 or idx >= len(self.dropdown_keys):
             return
 
         #getting correct scroll
         if idx < self.scroll_index:
             self.scroll_index = idx
             self.selected_index = 0
+
         elif idx >= (self.scroll_index + self.n_options_shown):
+
+            self.selected_index = self.n_options_shown - 1
             self.scroll_index = idx - self.n_options_shown
-            self.selected_index = self.n_all_options() - 1
 
         else:
-
-            self.selected_index = idx
+            self.selected_index = idx - self.scroll_index
 
         self.dropdown_options = self.get_options_n_showed()
 
@@ -755,7 +812,7 @@ class ScrollableDropdownMenu(ExpandableDropdownMenu):
 
         self.deferred_dropdown_menu = self.get_expanded_dropdown_menu(dkey)
 
-        if self.deferred_dropdown_menu is not None:
+        if self.deferred_dropdown_menu is not None and len(indices) > 1:
             self.state = ScrollableDropdownMenu.FOCUS_DEFERRED
             self.deferred_dropdown_menu.select_options_deferred(indices[1:])
 
@@ -835,7 +892,6 @@ class ScrollableDropdownMenu(ExpandableDropdownMenu):
                     self.selected_index = (option_index - self.scroll_index)
 
         self.raise_prerender_flag()
-
 
     @override
     def tick(self):
@@ -1039,17 +1095,12 @@ class ScrollableDropdownMenu(ExpandableDropdownMenu):
         """
         #we dont need the first box that is not rendered
         self.boxframes = self.boxframes_copy[1:]
-        #cutting out the last texts
-        self.rendered_texts = self.rendered_texts_copy[:-1]
-        #moving all texts one box down
-        self.rendered_texts = [[(text, (x, y+self.full_box_height)) for text, (x, y) in op] for op in self.rendered_texts]
-        #cutting out the last highlighted texts
-        self.rendered_highlighted_texts = self.rendered_highlighted_texts_copy[:-1]
-        #moving all texts one box down
-        self.rendered_highlighted_texts = [[(text, (x, y+self.full_box_height)) for text, (x, y) in op] for op in self.rendered_highlighted_texts]
 
         #decrementing the scroll index
         self.scroll_index -= 1
+        #rerendering texts
+        self.render_option_texts()
+
         self.dropdown_options = self.get_options_n_showed()
 
         self.options = [key.option_page for key in self.dropdown_options]
@@ -1077,6 +1128,7 @@ class ScrollableDropdownMenu(ExpandableDropdownMenu):
         if self.scroll_index + self.n_options_shown >= len(self.dropdown_keys) or len(self.dropdown_keys) <= self.n_options_shown:
             self.state = DropdownMenu.OPTION_SELECTED
             return
+
 
         lbox, ltmb, lhtmb = self.boxframes[-1]
 
@@ -1176,6 +1228,9 @@ class ScrollableDropdownMenu(ExpandableDropdownMenu):
         self.rendered_highlighted_texts = [[(text, (x, y-self.full_box_height)) for text, (x, y) in op] for op in self.rendered_highlighted_texts]
 
         self.scroll_index += 1
+
+        #rerendering texts
+        self.render_option_texts()
         self.dropdown_options = self.get_options_n_showed()
 
         self.options = [key.option_page for key in self.dropdown_options]

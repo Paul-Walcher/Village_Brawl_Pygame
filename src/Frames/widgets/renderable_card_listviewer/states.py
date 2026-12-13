@@ -23,6 +23,7 @@ FULL_IMAGE_SHOWN: id_t = R_ID()
 DROPDOWN_MENU_ACTIVE: id_t = R_ID()
 # enter states
 ENTER_PRESSED: id_t = R_ID()
+MOUSE_ENTER_PRESSED: id_t = R_ID()
 # if a card was pressed, it needs to animate back into its original state
 CARD_SNAPBACK_ANIMATION: id_t = R_ID()
 

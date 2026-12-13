@@ -429,6 +429,12 @@ class DropdownMenu(Frame):
         self.rtext_copy = self.rendered_highlighted_texts[self.selected_index]
         self.select_clock.start()
 
+    def get_option_frames(self) -> list[pygame.Rect]:
+        """
+        Returns a copy list of the option frame.
+        """
+        return [box[0].copy() for box in self.boxframes]
+
     def unselect_options(self) -> None:
         """
         Unselects all options.

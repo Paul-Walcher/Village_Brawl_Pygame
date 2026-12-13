@@ -2,12 +2,21 @@
 File for calculations and maths
 """
 from __future__ import annotations
-from typing import Callable, Any
+from typing import Callable, Any, TYPE_CHECKING
 
 import pygame
 
 from collections.abc import Iterable
 import random
+import graphics
+
+from Frames.widgets.dropdown_menu import DropdownMenu
+from Frames.widgets.expandable_dropdown_menu import ExpandableDropdownMenu
+from Frames.widgets.scrollable_dropdown_menu import ScrollableDropdownMenu
+
+if TYPE_CHECKING:
+
+    from constants import point_t
 
 def point_collides(point: tuple[int, int], rect: pygame.Rect) -> bool:
     """
@@ -182,3 +191,80 @@ class Weightlist(list):
             back[key] += 1
 
         return back
+
+def get_collided_dropdown_index(pos: point_t, dropdown_menu: DropdownMenu) -> int:
+    """
+    Returns the int if the option pos hits,
+    or None if no position is hit.
+
+    The returned index, if not None, can directly be used to select the option via
+    DropdownMenu.select_option
+    """
+
+    bframes: list[pygame.Rect] = dropdown_menu.get_option_frames()
+
+    for i in range(len(bframes)):
+
+        if (point_collides(point=pos, rect=bframes[i])):
+            return i
+
+    return None
+
+def get_collided_expanded_dropdown_indices(pos: point_t, expandable_dropdown_menu: ExpandableDropdownMenu) -> list[int]:
+    """
+    Returns a list of intsif the option pos hits,
+    or None if no position is hit.
+
+    The returned index, if not None, can directly be used to select the option via
+    ExpandedDropdownMenu.select_option_deferred.
+    """
+
+    bframes: list[list[pygame.Rect]] = expandable_dropdown_menu.get_option_frames()
+    selected_indices: list[int] = expandable_dropdown_menu.get_selected_indices()
+    sindices = []
+
+    for i in range(len(bframes)):
+
+        if (pos[0] > expandable_dropdown_menu.x + expandable_dropdown_menu.width):
+
+            sindices.append(selected_indices[i])
+            expandable_dropdown_menu = expandable_dropdown_menu.deferred_dropdown_menu
+
+        else:
+            break
+
+    if (len(sindices) < len(selected_indices)):
+
+        #getting correct level
+        cf: list[pygame.Rect] = bframes[len(sindices)]
+
+        for i in range(len(cf)):
+
+            if (point_collides(point=pos, rect=cf[i])):
+
+                sindices.append(i)
+                return sindices
+
+    return None
+
+def get_collided_scrollable_dropdown_indices(pos: point_t, scrollable_dropdown_menu: ScrollableDropdownMenu) -> list[int]:
+    """
+    Returns a list of intsif the option pos hits,
+    or None if no position is hit.
+
+    The returned index, if not None, can directly be used to select the option via
+    ScrollableDropdownMenu.select_option_deferred.
+    """
+
+    sindices: list[int] = get_collided_expanded_dropdown_indices(pos, scrollable_dropdown_menu)
+
+    if (sindices is not None):
+
+        scroll_indices: list[int] = scrollable_dropdown_menu.get_scroll_indices()
+
+        for i in range(len(sindices)):
+            sindices[i] += scroll_indices[i]
+
+        return sindices
+
+    return None

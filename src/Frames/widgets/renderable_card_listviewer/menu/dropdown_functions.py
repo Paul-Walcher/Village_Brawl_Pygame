@@ -9,6 +9,7 @@ import pygame
 from constants import Colors
 
 from cardgroup import Cardgroup
+from Frames.frame import Frame
 from Frames.widgets.scrollable_dropdown_menu import ScrollableDropdownMenu
 
 from Frames.widgets.renderable_card_listviewer.states import *
@@ -152,6 +153,10 @@ def handle_dropdown_menu_selection(rclv: RenderableCardListviewer, event: pygame
     Handles actions taken when a event
     from the own dropdown menu is received.
     """
+
+    if event.type == Frame.EventTypes.VISUAL_UPDATE:
+        rclv.raise_prerender_flag()
+        return
 
     if event.type == ScrollableDropdownMenu.EventTypes.SELECT_ANIMATION_ENDED:
         # selection was done

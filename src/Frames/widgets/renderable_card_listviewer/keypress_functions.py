@@ -289,7 +289,7 @@ def long_enter_pressed(rclv: RenderableCardListviewer):
 
     if rclv.state == MAIN_LIST_FOCUSED:
 
-        if (rclv.main_list_state == MainListState.MANAGING_CARD_AMOUNT):
+        if (rclv.main_list_state == MainListState.EDITING_STATE):
             rclv.initialize_managing_card_amount()
             return
         # if the selection main list state is active, select all
