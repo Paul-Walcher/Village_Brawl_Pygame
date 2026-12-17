@@ -240,6 +240,9 @@ def mouse_button_down(rclv: RenderableCardListviewer, event: pygame.event.Event,
 
         keypress_functions.back_pressed(rclv)
 
+    elif (event.button == Mouse.WHEEL):
+
+        rclv.wheel_pressed_initial_pos = mpos
 
 def mouse_button_up(rclv: RenderableCardListviewer, event: pygame.event.Event, data: Any) -> None:
     """
@@ -249,16 +252,21 @@ def mouse_button_up(rclv: RenderableCardListviewer, event: pygame.event.Event, d
     mpos: point_t = camera.global_camera.get_mouse_position()
     mpos = graphics.position_relative_point(anchor_point=rclv.frame_dim.topleft, make_relative_point=mpos)
 
-    if (rclv.state == MOUSE_ENTER_PRESSED):
+    if (event.button == Mouse.LEFT_BUTTON):
+        if (rclv.state == MOUSE_ENTER_PRESSED):
 
-        if rclv.prev_state == MAIN_LIST_FOCUSED and rclv.n_cards_shown > 0:
-            # if a card was focused, we need to animate putting it back in its original state
-            rclv.state = CARD_SNAPBACK_ANIMATION
-            rclv.initialize_card_snapback_animation()
-        else:
-            rclv.state = rclv.prev_state
-            if rclv.enter_clock.elapsed() >= rclv.palette.time_until_long_enter_pressed:
-                rclv.long_enter_pressed()
+            if rclv.prev_state == MAIN_LIST_FOCUSED and rclv.n_cards_shown > 0:
+                # if a card was focused, we need to animate putting it back in its original state
+                rclv.state = CARD_SNAPBACK_ANIMATION
+                rclv.initialize_card_snapback_animation()
             else:
-                rclv.enter_pressed()
-            rclv.key_clock.start()
+                rclv.state = rclv.prev_state
+                if rclv.enter_clock.elapsed() >= rclv.palette.time_until_long_enter_pressed:
+                    rclv.long_enter_pressed()
+                else:
+                    rclv.enter_pressed()
+                rclv.key_clock.start()
+
+    elif (event.button == Mouse.WHEEL):
+
+        rclv.wheel_pressed_initial_pos = None

@@ -27,8 +27,12 @@ class Palette:
                     #the used font
                     font: pygame.font.Font = Fonts.STANDARD_FONT,
                     #scroll speed
-                    xscroll_speed_multiplier: float = 1.0,
-                    yscroll_speed_multiplier: float = 5.0,
+                    xscroll_speed_multiplier: float = 5.0,
+                    yscroll_speed_multiplier: float = 20.0,
+
+                    wheel_pressed_xscroll_full_speed_percentage: float = 0.2,
+                    wheel_pressed_yscroll_full_speed_percentage: float = 0.2,
+                    max_wheel_pressed_scroll_speed_multiplier: float = 2.0,
                     # card dimensions
                     cards_per_line: int = 8,
                     cards_per_column: int = 4,
@@ -162,6 +166,31 @@ class Palette:
         self.yscroll_speed_multiplier: float = yscroll_speed_multiplier
         """
         How much faster the yscroll becomes.
+        """
+        self.wheel_pressed_xscroll_full_speed_percentage: float = wheel_pressed_xscroll_full_speed_percentage
+        """
+        If whilst holding the mouse wheel pressed
+        the mouse moved:
+
+        max_x_reg: int = int(renderable_card_listviewer.width * wheel_pressed_xscroll_full_speed_percentage)
+        restrict: Callable[[int, int], int] = lambda x, mxr: max(-mxr, min(x, mxr))
+
+        x_scroll += restrict((new_x - prev_x), max_x_reg) / max_x_reg
+        """
+        self.wheel_pressed_yscroll_full_speed_percentage: float = wheel_pressed_yscroll_full_speed_percentage
+        """
+        If whilst holding the mouse wheel pressed
+        the mouse moved:
+
+        max_y_reg: int = int(renderable_card_listviewer.height * wheel_pressed_yscroll_full_speed_percentage)
+        restrict: Callable[[int, int], int] = lambda y, myr: max(-myr, min(y, myr))
+
+        y_scroll += restrict((new_y - prev_y), max_y_reg) / max_y_reg
+        """
+        self.max_wheel_pressed_scroll_speed_multiplier: float = max_wheel_pressed_scroll_speed_multiplier
+        """
+        How many times faster the wheel pressed scroll can be compared to the
+        normal scroll.
         """
         self.cards_per_line: int = cards_per_line
         """

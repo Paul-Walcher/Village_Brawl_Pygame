@@ -30,3 +30,5 @@ class FeatureState:
         self.selection_main_list_state_enabled: bool = True
         # if searching while typing is enabled
         self.search_while_typing: bool = True
+        #if scrolling with the mousewheel is activated
+        self.mouse_wheel_scrolling_enabled: bool = True

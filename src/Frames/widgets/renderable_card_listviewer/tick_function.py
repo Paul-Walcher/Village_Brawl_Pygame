@@ -6,8 +6,12 @@ from typing import Type, Any, Callable, override, TYPE_CHECKING
 
 import pygame
 
+import camera
+import graphics
 from event_queue_manager import Event
 from constants import KeyAlternatives
+from context_data import ContextData
+
 from Frames.frame import Frame
 from Frames.widgets.popup import Popup
 from Frames.widgets.text_input import TextInput
@@ -110,7 +114,7 @@ def tick(rclv: RenderableCardListviewer) -> None:
                     rclv.card_pressed_animation()
 
         elif rclv.state == MOUSE_ENTER_PRESSED:
-            
+
             if rclv.prev_state == MAIN_LIST_FOCUSED and rclv.n_cards_shown > 0:
                 rclv.card_pressed_animation()
 
@@ -146,6 +150,33 @@ def tick(rclv: RenderableCardListviewer) -> None:
 
 
         else:
+
+            if (rclv.state == MAIN_LIST_FOCUSED or rclv.state == SEARCHING_ACTIVE):
+                if (rclv.group_feature_state.mouse_wheel_scrolling_enabled):
+                    if (rclv.wheel_pressed_initial_pos is not None):
+                        if (type(rclv.data) == ContextData and rclv.data.mouse_enabled):
+
+                            mpos: point_t = camera.global_camera.get_mouse_position()
+                            mpos = graphics.position_relative_point(anchor_point=rclv.frame_dim.topleft, make_relative_point=mpos)
+
+                            scroll_amount = (rclv.main_list_cheight + rclv.main_list_vseparator_size)
+                            show_row_amount = scroll_amount // 2
+                            max_cy: int = ((len(rclv.main_list_cards) // rclv.palette.cards_per_line) - rclv.palette.cards_per_column + 1) * scroll_amount
+                            max_cy = max(max_cy, 0)
+
+                            limit_yscroll: Callable[[int], int] = lambda ys: min(0, max(-max_cy, ys))
+
+                            y_diff: int = (mpos[1] - rclv.wheel_pressed_initial_pos[1])
+                            y_diff = max(-rclv.wheel_pressed_yscroll_full_speed_distance, min(y_diff, rclv.wheel_pressed_yscroll_full_speed_distance))
+
+                            yscroll_p: float = y_diff / rclv.wheel_pressed_yscroll_full_speed_distance
+                            yscroll_off: int = int(yscroll_p * rclv.palette.yscroll_speed_multiplier * rclv.palette.max_wheel_pressed_scroll_speed_multiplier)
+
+                            rclv.main_list_yscroll -= yscroll_off
+                            rclv.main_list_yscroll = limit_yscroll(rclv.main_list_yscroll)
+
+
+
             # accept inputs
 
             if rclv.key_clock.elapsed() > rclv.key_delay:

@@ -328,6 +328,20 @@ class RenderableCardListviewer(Frame):
         """
         Frame dimension for any popup.
         """
+        self.wheel_pressed_xscroll_full_speed_distance: int = None
+        """
+        The distance from the initial wheelpress to reach full
+        scrollspeed.
+        """
+        self.wheel_pressed_yscroll_full_speed_distance: int = None
+        """
+        The distance from the initial wheelpress to reach full
+        scrollspeed.
+        """
+        self.wheel_pressed_initial_pos: point_t = None
+        """
+        Position where the wheel was initially pressed.
+        """
 
         # ==================================
         # MENU LABEL

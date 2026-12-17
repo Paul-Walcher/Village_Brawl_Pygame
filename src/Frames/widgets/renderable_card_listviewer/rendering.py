@@ -86,6 +86,14 @@ def renderable_card_listviewer_rerender(rclv: RenderableCardListviewer) -> None:
                 rclv.tag_to_playset_entities[ttype].add(ple)
                 rclv.tag_enum_to_tag[tag.own_enum] = ttype
 
+
+    #=====================
+    # MOUSE SCROLL SPEED
+    #=====================
+
+    rclv.wheel_pressed_xscroll_full_speed_distance = int(rclv.width * rclv.palette.wheel_pressed_xscroll_full_speed_percentage)
+    rclv.wheel_pressed_yscroll_full_speed_distance = int(rclv.height * rclv.palette.wheel_pressed_yscroll_full_speed_percentage)
+
     """
     INFO TEXT
     """
