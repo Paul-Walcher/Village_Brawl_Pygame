@@ -6,9 +6,10 @@ from __future__ import annotations
 from typing import Type, Any, Callable, override, TYPE_CHECKING
 
 import pygame
-from constants import R_ID, Colors
+from constants import R_ID, Colors, Mouse
 from clock import Clock
 import graphics
+from context_data import ContextData
 
 from Frames.frame import Frame
 from Frames.frame_enums import FrameEnums
@@ -17,7 +18,8 @@ from Frames.widgets.text_input import TextInput
 if TYPE_CHECKING:
     from constants import (
                             id_t,
-                            color_t
+                            color_t,
+                            point_t
                             )
 
 class FocusedTextInputFrame(Frame):
@@ -32,25 +34,26 @@ class FocusedTextInputFrame(Frame):
         self,
         frame_dim: pygame.Rect,
         parent_frame: Frame,
+        data: Any = None,
         focus_group: str = "",
         has_focus: bool = True
     ):
 
+        self.text_input: TextInput = None
+        """
+        Text input reference.
+        """
         # initializing
         Frame.__init__(
             self,
             frame_enum=FrameEnums.UNDEFINED,
-            data=None,
+            data=data,
             frame_dim=frame_dim,
             parent_frame=parent_frame,
             focus_group=focus_group,
             has_focus=has_focus
         )
 
-        self.text_input: TextInput = None
-        """
-        Text input reference.
-        """
         self.text_input_frame: pygame.Rect = None
         """
         Frame_dim for self.text_input.
@@ -141,6 +144,30 @@ class FocusedTextInputFrame(Frame):
         Is true if this frame was aborted.
         """
         return (self._exit_type == FocusedTextInputFrame.ESCAPE)
+
+    @override
+    def bind_events(self) -> None:
+        """
+        Binds mouse events if necessary.
+        """
+
+        if (self.text_input is not None and self.text_input.is_focused()):
+            if (type(self.data) == ContextData):
+                if (self.data.mouse_enabled):
+
+                    self.add_pygame_event_callback(etype=pygame.MOUSEBUTTONDOWN, data=None, putback=False, func=self.mouse_button_down)
+
+    def mouse_button_down(self, event: pygame.event.Event, data: Any) -> None:
+        """
+        On mouse button down.
+        """
+
+        if (event.button == Mouse.RIGHT_BUTTON):
+
+            self._exit_type = FocusedTextInputFrame.ESCAPE
+            self._next_frame = None
+            self.raise_exit_flag()
+
 
     @override
     def tick(self) -> None:

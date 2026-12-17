@@ -10,9 +10,11 @@ from collections.abc import Iterable
 import random
 import graphics
 
-from Frames.widgets.dropdown_menu import DropdownMenu
-from Frames.widgets.expandable_dropdown_menu import ExpandableDropdownMenu
-from Frames.widgets.scrollable_dropdown_menu import ScrollableDropdownMenu
+if TYPE_CHECKING:
+
+    from Frames.widgets.dropdown_menu import DropdownMenu
+    from Frames.widgets.expandable_dropdown_menu import ExpandableDropdownMenu
+    from Frames.widgets.scrollable_dropdown_menu import ScrollableDropdownMenu
 
 if TYPE_CHECKING:
 

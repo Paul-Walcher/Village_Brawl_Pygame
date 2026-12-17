@@ -222,7 +222,8 @@ def initialize_deck_renaming_frame(rclv: RenderableCardListviewer) -> None:
     rclv.focused_text_input_subframe = FocusedTextInputFrame(
                                                                 frame_dim=rclv.frame_dim,
                                                                 focus_group=SUBFRAME_FOCUS_GROUP,
-                                                                parent_frame=rclv
+                                                                parent_frame=rclv,
+                                                                data=rclv.data
                                                             )
     rclv.focused_text_input_subframe.set_input_text(rclv.shown_group)
     rclv.state = DECK_RENAMING_FRAME_ACTIVE
@@ -234,7 +235,8 @@ def initialize_deck_creation_frame(rclv: RenderableCardListviewer) -> None:
     rclv.focused_text_input_subframe = FocusedTextInputFrame(
                                                                 frame_dim=rclv.frame_dim,
                                                                 focus_group=SUBFRAME_FOCUS_GROUP,
-                                                                parent_frame=rclv
+                                                                parent_frame=rclv,
+                                                                data=rclv.data
                                                             )
     rclv.focused_text_input_subframe.set_input_text("")
     rclv.state = DECK_CREATION_FRAME_ACTIVE

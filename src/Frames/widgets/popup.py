@@ -9,7 +9,11 @@ import pygame
 from Frames.frame import Frame
 from Frames.frame_enums import FrameEnums
 
+import camera
+import calculations
 import graphics
+from context_data import ContextData
+
 from graphics import (
                         page_t,
                         colored_page_t,
@@ -24,6 +28,7 @@ from constants import (
                         Colors,
                         Fonts,
                         KeyAlternatives,
+                        Mouse,
                         color_t,
                         point_t,
                         id_t,
@@ -735,6 +740,61 @@ class Popup(Frame):
 
             self.add_pygame_key_callback(key=pygame.K_ESCAPE, data=None, putback=False, func=self.escape_pressed)
             self.add_pygame_key_callback(key=KeyAlternatives.BACK_KEY, data=None, putback=False, func=self.escape_pressed)
+
+            if (type(self.data) == ContextData):
+                if (self.data.mouse_enabled):
+
+                    self.add_pygame_event_callback(etype=pygame.MOUSEMOTION, data=None, putback=False, func=self.mouse_motion)
+                    self.add_pygame_event_callback(etype=pygame.MOUSEBUTTONDOWN, data=None, putback=False, func=self.mouse_button_down)
+
+
+    def mouse_motion(self, event: pygame.event.Event, data: Any) -> None:
+        """
+        On mouse motion.
+        """
+
+        mpos: point_t = self.adjusted_mouse_position()
+
+        if (self.state == Popup.ACTIVE):
+            if (calculations.point_collides(point=mpos, rect=self.option_frame_dim)):
+
+
+                for i in range(len(self.all_options_frame_dims)):
+
+                    dim: pygame.Rect = self.all_options_frame_dims[i]
+
+                    if (calculations.point_collides(point=mpos, rect=dim)):
+
+                        self.select_option(i)
+                        break
+
+    def mouse_button_down(self, event: pygame.event.Event, data: Any) -> None:
+        """
+        On mouse button down.
+        """
+
+        mpos: point_t = self.adjusted_mouse_position()
+
+        if (self.state == Popup.ACTIVE):
+            if (event.button == Mouse.LEFT_BUTTON):
+
+                if (calculations.point_collides(point=mpos, rect=self.option_frame_dim)):
+
+                    for i in range(len(self.all_options_frame_dims)):
+
+                        dim: pygame.Rect = self.all_options_frame_dims[i]
+
+                        if (calculations.point_collides(point=mpos, rect=dim)):
+
+                            self.select_option(i)
+                            self.enter_pressed(event=None, data=None)
+                            break
+
+            elif (event.button == Mouse.RIGHT_BUTTON):
+
+                self._next_frame = None
+                self.raise_exit_flag()
+
 
     def left_pressed(self, event: pygame.event.Event, data: Any) -> None:
         """

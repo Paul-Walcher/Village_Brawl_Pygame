@@ -1681,7 +1681,6 @@ class RenderableCardListviewer(Frame):
         """
         animation_functions.initialize_deck_renaming_frame(self)
 
-
     def initialize_deck_creation_frame(self) -> None:
         """
         Uses animation_functions.initialize_deck_creation_frame

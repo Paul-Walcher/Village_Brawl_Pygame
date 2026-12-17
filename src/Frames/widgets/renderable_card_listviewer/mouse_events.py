@@ -12,6 +12,7 @@ from constants import (Mouse)
 
 from Frames.widgets.renderable_card_listviewer.states import *
 from Frames.widgets.renderable_card_listviewer import keypress_functions
+from Frames.widgets.popup import Popup
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer import  RenderableCardListviewer
@@ -40,6 +41,7 @@ def _get_hovered_card(rclv: RenderableCardListviewer) -> int:
         rclv.inner_main_list_frame.bottom
         - rclv.main_list_yscroll
     )
+    
     first_row = bisect_left(rclv.main_list_row_positions, visible_top)
     after_last_row = bisect_right(rclv.main_list_row_positions, visible_bottom)
 
@@ -84,6 +86,7 @@ def _select_hovered_card(rclv: RenderableCardListviewer) -> None:
             rclv.selected_card_index = -1
             rclv.state = NOTHING_FOCUSED
             rclv.raise_prerender_flag()
+
 
 def mouse_motion(rclv: RenderableCardListviewer, event: pygame.event.Event, data: Any) -> None:
     """

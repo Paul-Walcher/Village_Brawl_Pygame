@@ -2,12 +2,17 @@ from __future__ import annotations
 from typing import Callable, Any
 
 import pygame
+
+import camera
+import graphics
+
 from abc import ABC, abstractmethod
 from enum import Enum, auto
 from event_queue_manager import EventQueueManager, Event
 from clock import Clock
-from constants import R_ID, id_t
+from constants import R_ID, id_t, point_t
 from Frames.frame_enums import FrameEnums
+
 """
 Type definitions.
 """
@@ -806,3 +811,20 @@ class Frame(EventQueueManager):
         Renders this frame at the given coordinates
         """
         screen.blit(self.surface, (x, y))
+
+    def adjusted_mouse_position(self) -> point_t:
+        """
+        Returns the adjusted mouse position,
+        relative to the parent frame_dim.
+        """
+
+        mpos: point_t = None
+
+        if (self.parent_frame is None):
+            mpos = camera.global_camera.get_mouse_position()
+        else:
+            mpos = self.parent_frame.adjusted_mouse_position()
+
+        mpos = graphics.position_relative_point(anchor_point=self.frame_dim.topleft, make_relative_point=mpos)
+
+        return mpos

@@ -1273,7 +1273,7 @@ def create_popup_menu(
 
     new_popup = Popup(
                         frame_dim=rclv.popup_frame_dim,
-                        data=None,
+                        data=rclv.data,
                         parent_frame=rclv,
                         focus_group=rclv.focus_group,
                         has_focus=True,
