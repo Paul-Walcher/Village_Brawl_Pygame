@@ -11,6 +11,7 @@ import graphics
 from event_queue_manager import Event
 from constants import KeyAlternatives
 from context_data import ContextData
+from copy import deepcopy
 
 from Frames.frame import Frame
 from Frames.widgets.popup import Popup
