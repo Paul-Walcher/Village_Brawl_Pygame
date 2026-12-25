@@ -10,6 +10,7 @@ import pygame
 
 pygame.init()
 
+
 """
 Types
 """
