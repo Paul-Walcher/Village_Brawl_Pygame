@@ -26,8 +26,10 @@ def card_selection_triggered(rclv: RenderableCardListviewer, select_all: bool = 
     if rclv.shown_group not in rclv.selection_state_selected_indices:
         rclv.selection_state_selected_indices[rclv.shown_group] = {}
         rclv.selection_state_selected_indices[rclv.shown_group][SELECTED_CARDS_AMOUNT_KEY] = 0
+        rclv.selected_cards_to_amount[rclv.shown_group] = {}
 
     gsdict = rclv.selection_state_selected_indices[rclv.shown_group]
+    cadict = rclv.selected_cards_to_amount[rclv.shown_group]
     current_amount = gsdict[SELECTED_CARDS_AMOUNT_KEY]
 
     # getting the main list index
@@ -46,6 +48,9 @@ def card_selection_triggered(rclv: RenderableCardListviewer, select_all: bool = 
 
         amount = 0
         for i in range(rclv.n_cards_shown):
+
+            if (rclv.searching_active and i in rclv.missing_cards_from_full_cardlist_indices):
+                continue
 
             cmain_idx: int = rclv.main_list_cards_dict[i][0]
             cclass: Type[Renderable_CardInfo] = rclv.main_list_cards[cmain_idx][0]
@@ -84,6 +89,16 @@ def card_selection_triggered(rclv: RenderableCardListviewer, select_all: bool = 
                 gsdict[rclv.selected_card_index] = True
 
             gsdict[SELECTED_CARDS_AMOUNT_KEY] += amount
+            if (rclv.searching_active):
+                rclv.card_selection_during_searching[cardclass] += amount
+
+            else:
+
+                if (cardclass not in cadict):
+                    cadict[cardclass] = 0
+
+                cadict[cardclass] += amount
+
             rclv.raise_prerender_flag()
 
     else:
@@ -103,6 +118,16 @@ def card_selection_triggered(rclv: RenderableCardListviewer, select_all: bool = 
             gsdict[rclv.selected_card_index] = False
 
         gsdict[SELECTED_CARDS_AMOUNT_KEY] -= amount
+        if (rclv.searching_active):
+            rclv.card_selection_during_searching[cardclass] -= amount
+
+        else:
+            
+            if (cardclass not in cadict):
+                cadict[cardclass] = 0
+
+            cadict[cardclass] += amount
+
         rclv.raise_prerender_flag()
 
 def get_selected_cards(rclv: RenderableCardListviewer) -> dict[str, dict[Type[Renderable_CardInfo], int]]:

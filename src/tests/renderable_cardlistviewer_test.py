@@ -20,7 +20,7 @@ from Frames.show_explorer_starting_cards_frame import ShowExplorerStartingCardsF
 from playsets.example_playset.enums import ExplorerEnums
 from templates.renderable_cardinfo import Renderable_CardInfo
 
-from runtime_dependent_constants import CustomFeatureStates
+from runtime_dependent_constants import rclv_custom_feature_states
 
 MOUSE_ENABLE_FLAG: str = "-enable-mouse"
 MOUSE_DISABLED_FLAG: str = "-disable-mouse"

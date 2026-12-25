@@ -9,6 +9,8 @@ import constants
 from cardgroup import Cardgroup, group_t, group_dict_t, cardlist_t
 from context_data import ContextData
 
+from runtime_dependent_constants import rclv_custom_feature_states
+
 from Frames.frame import Frame
 from Frames.frame_enums import FrameEnums
 from Frames.widgets.text_input import TextInput
@@ -143,6 +145,7 @@ class ShowExplorerStartingCardsFrame(Frame):
                                                         parent_frame=self,
                                                         focus_group=self.focus_group,
                                                         has_focus=self.is_focused()
+                                                        #group_feature_state=rclv_custom_feature_states.view_only_feature_state
                                                         )
 
     def prerender(self):

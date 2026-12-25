@@ -690,6 +690,10 @@ class RenderableCardListviewer(Frame):
         For each group one selection dict might exist,
         they are created lazily.
         """
+        self.selected_cards_to_amount: dict[str, dict[Type[PlaysetEntity], int]] = {}
+        """
+        Maps the group to the selected playset entity types and their amount.
+        """
         self._state: id_t = NOTHING_FOCUSED
         """
         The state of this frame.
@@ -849,6 +853,12 @@ class RenderableCardListviewer(Frame):
         self.searched_group: str = None
         """
         Reference to the group being searched.
+        """
+        self.card_selection_during_searching: dict[Type[PlaysetEntity], int] = None
+        """
+        Is used to save the selection state during searching.
+
+        Maps the playset entity to the amount of them selected.
         """
 
         # ==================================
@@ -1981,6 +1991,14 @@ class RenderableCardListviewer(Frame):
         else False.
         """
         return group_functions.decrease_selected_card_amount(self, amount=amount)
+
+    def get_card_with_amount(self, index: int) -> tuple[Type[Renderable_CardInfo], int]:
+        """
+        Uses group_functions.get_card_with_amount
+
+        Returns the cardclass with amount at the given index.
+        """
+        return group_functions.get_card_with_amount(self, index=index)
 
     def get_selected_card_with_amount(self) -> tuple[Type[Renderable_CardInfo], int]:
         """

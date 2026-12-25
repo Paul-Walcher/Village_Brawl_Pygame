@@ -24,12 +24,14 @@ if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.renderable_card_listviewer import RenderableCardListviewer
     from cardgroup import cardlist_t, cardorder_t, group_t
 
+
 def reload_current_group(rclv: RenderableCardListviewer, keep_current_state: bool = False) -> None:
     """
     Does all rerendering needed after
     changing the current group,
     or anything in the current group.
     """
+
 
     rclv.create_deckname_text()
     rclv.create_decksize_text()
@@ -277,25 +279,28 @@ def decrease_selected_card_amount(rclv: RenderableCardListviewer, amount: int) -
 
     return True
 
+def get_card_with_amount(rclv: RenderableCardListviewer, index: int) -> tuple[Type[Renderable_CardInfo], int]:
+    """
+    Returns the card with amount at the given index.
+    """
+    if rclv.n_cards_shown == 0 or index >= rclv.n_cards_shown:
+        return None
+
+    main_list_cards_index, \
+        img_rect, \
+        text_rect, \
+        cy = rclv.main_list_cards_dict[index]
+
+    return (rclv.main_list_cards[index])
+
+
 def get_selected_card_with_amount(rclv: RenderableCardListviewer) -> tuple[Type[Renderable_CardInfo], int]:
     """
     Uses card_selection_functions.get_selected_card_with_amount
     Returns the currently selected cardclass with amount.
     """
 
-    if rclv.n_cards_shown == 0:
-        return None
-
-    main_list_cards_index, \
-        img_rect, \
-        text_rect, \
-        cy = rclv.main_list_cards_dict[rclv.selected_card_index]
-
-    ctype: Type[PlaysetEntity] = rclv.main_list_cards[main_list_cards_index][0]
-
-    clist: cardlist_t = Cardgroup.cardlist(rclv.groups[rclv.shown_group])
-
-    return (ctype, clist[ctype])
+    return rclv.get_card_with_amount(rclv.selected_card_index)
 
 def cardorder_from_main_list_cards(rclv: RenderableCardListviewer) -> cardorder_t:
     """
@@ -315,7 +320,7 @@ def cardorder_from_main_list_cards(rclv: RenderableCardListviewer) -> cardorder_
         if current_cardclass is None:
 
             current_cardclass = cclass
-            current_sum = 0
+            current_sum = amount
 
         elif current_cardclass != cclass:
 

@@ -243,6 +243,8 @@ def enter_pressed(rclv: RenderableCardListviewer):
 
     # checking for deck renaming
     if rclv.state == MENU_DECKNAME_FOCUSED:
+        if (not rclv.group_feature_state.group_editing_enabled):
+            return
         if Cardgroup.is_renamable(rclv.groups[rclv.shown_group]):
             rclv.state = DECKNAME_SELECTED_ANIMATION
             rclv.initialize_deckname_selected_animation()
@@ -263,9 +265,17 @@ def enter_pressed(rclv: RenderableCardListviewer):
             return
 
         if rclv.searching_active:
-            #adding potential card from full-cardlist
-            rclv.try_add_card_from_full_cardlist_in_search()
+
+            if (rclv.main_list_state == MainListState.INFO_STATE):
+                #adding potential card from full-cardlist
+                rclv.try_add_card_from_full_cardlist_in_search()
+            elif (rclv.main_list_state == MainListState.SELECTION_STATE):
+
+                if (rclv.selected_card_index not in rclv.missing_cards_from_full_cardlist_indices):
+                    rclv.card_selection_triggered(select_all=False)
+
             return
+
 
         # depends on the main list state
         if rclv.main_list_state == MainListState.INFO_STATE:
@@ -311,6 +321,8 @@ def long_enter_pressed(rclv: RenderableCardListviewer):
 
         elif rclv.main_list_state == MainListState.SELECTION_STATE:
 
+            if (rclv.searching_active and (rclv.selected_card_index in rclv.missing_cards_from_full_cardlist_indices)):
+                return
             rclv.card_selection_triggered(select_all=True)
 
 def back_pressed(rclv: RenderableCardListviewer):

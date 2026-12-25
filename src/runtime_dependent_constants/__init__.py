@@ -1,1 +1,1 @@
-from .renderable_cardlistviewer_constants import CustomFeatureStates
+from .renderable_cardlistviewer_constants import CustomFeatureStates as rclv_custom_feature_states

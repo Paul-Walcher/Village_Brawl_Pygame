@@ -45,6 +45,111 @@ if TYPE_CHECKING:
                             )
 
 
+def _construct_card_selection_during_searching(rclv: RenderableCardListviewer) -> None:
+    """
+    Construct the data structure used for keeping the card selection consistent.
+
+    Assumes the main_list_cards of the searched group are still loaded.
+    """
+
+    if (rclv.searched_group not in rclv.selection_state_selected_indices):
+        rclv.card_selection_during_searching = {}
+    else:
+
+        rclv.card_selection_during_searching = {}
+
+        for (idx, selected) in rclv.selection_state_selected_indices[rclv.searched_group].items():
+
+            if not selected or idx == SELECTED_CARDS_AMOUNT_KEY:
+                continue
+
+            ret = rclv.get_card_with_amount(idx)
+
+            if ret is None:
+                continue
+
+            ctype, amount = ret
+
+            if (ctype not in rclv.card_selection_during_searching):
+                rclv.card_selection_during_searching[ctype] = 0
+
+            rclv.card_selection_during_searching[ctype] += amount
+
+def _deconstruct_card_selection_during_searching(rclv: RenderableCardListviewer) -> None:
+    """
+    Deconstructs the card selection, and transfers the selected cards
+    to the searched group.
+    """
+
+    cardorder: cardorder_t = Cardgroup.cardorder(rclv.groups[rclv.shown_group])
+
+    rclv.selection_state_selected_indices[rclv.shown_group]= {}
+    selected_index_dict: dict[Any, Any] = rclv.selection_state_selected_indices[rclv.shown_group]
+
+    available_selections: dict[Type[PlaysetEntity, int]] = rclv.card_selection_during_searching
+
+    max_selected_cards: int = sum(available_selections.values())
+
+    idx: int = 0
+    selected_cards_amount: int = 0
+    for (ctype, amount) in cardorder:
+
+        if ctype in available_selections and available_selections[ctype] > 0:
+
+            new_selected_cards: int = min(amount, available_selections[ctype])
+            selected_index_dict.update({idx + i: True for i in range(new_selected_cards)})
+            available_selections[ctype] -= new_selected_cards
+
+            selected_cards_amount += new_selected_cards
+
+            if (selected_cards_amount >= max_selected_cards):
+                break
+
+
+        idx += amount
+
+    selected_index_dict[SELECTED_CARDS_AMOUNT_KEY] = selected_cards_amount
+
+    rclv.card_selection_during_searching = None
+
+
+def _create_selection_group_for_searchgroup(rclv: RenderableCardListviewer) -> None:
+    """
+    Creates a selection group for the searchgroup based on the group
+    being searched.
+
+    Needs the search group to already be created.
+    """
+
+    cardorder: cardorder_t = Cardgroup.cardorder(rclv.groups[SEARCH_GROUP_KEY])
+
+    rclv.selection_state_selected_indices[SEARCH_GROUP_KEY]= {}
+    selected_index_dict: dict[Any, Any] = rclv.selection_state_selected_indices[SEARCH_GROUP_KEY]
+
+    available_selections: dict[Type[PlaysetEntity, int]] = rclv.card_selection_during_searching.copy()
+
+    max_selected_cards: int = sum(available_selections.values())
+
+    idx: int = 0
+    selected_cards_amount: int = 0
+    for (ctype, amount) in cardorder:
+
+        if ctype in available_selections and available_selections[ctype] > 0:
+
+            new_selected_cards: int = min(amount, available_selections[ctype])
+            selected_index_dict.update({idx + i: True for i in range(new_selected_cards)})
+            available_selections[ctype] -= new_selected_cards
+
+            selected_cards_amount += new_selected_cards
+
+            if (selected_cards_amount >= max_selected_cards):
+                break
+
+
+        idx += amount
+
+    selected_index_dict[SELECTED_CARDS_AMOUNT_KEY] = selected_cards_amount
+
 
 def initialize_searching(rclv: RenderableCardListviewer) -> None:
     """
@@ -59,6 +164,8 @@ def initialize_searching(rclv: RenderableCardListviewer) -> None:
 
     rclv.searched_group = rclv.shown_group
     rclv.missing_cards_from_full_cardlist_indices = set()
+
+    _construct_card_selection_during_searching(rclv)
 
     rclv.create_searching_widgets()
 
@@ -119,6 +226,7 @@ def create_searchgroup(
                                                 )
 
     rclv.groups[SEARCH_GROUP_KEY] = sgroup
+    _create_selection_group_for_searchgroup(rclv)
 
 def search_cards(
                     rclv: RenderableCardListviewer,
@@ -322,7 +430,7 @@ def try_add_card_from_full_cardlist_in_search(rclv: RenderableCardListviewer) ->
     group searched.
     """
 
-    if not rclv.group_editing_enabled:
+    if not rclv.group_feature_state.group_editing_enabled:
         return
 
     if rclv.selected_card_index in rclv.missing_cards_from_full_cardlist_indices:
@@ -363,5 +471,8 @@ def finalize_card_searching(rclv: RenderableCardListviewer) -> None:
 
     rclv.searching_active = False
     rclv.reload_current_group(keep_current_state=False)
+
+    #deconstructing the card selection
+    _deconstruct_card_selection_during_searching(rclv)
 
     rclv.clear_pygame_events()

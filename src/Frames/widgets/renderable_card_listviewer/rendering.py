@@ -16,6 +16,8 @@ import graphics
 from cardgroup import Cardgroup
 from bisect import bisect_left, bisect_right
 
+from pprint import pprint
+
 from templates.renderable_cardinfo import Renderable_CardInfo
 from templates.playset_entity import PlaysetEntity
 from templates.tag_template import Tag_Template
@@ -40,6 +42,42 @@ if TYPE_CHECKING:
                             cardorder_t,
                             group_t
                             )
+
+def _reconstruct_selected_indices(rclv: RenderableCardListviewer, cardorder: cardorder_t) -> None:
+    """
+    Reconstruct the selected indices after reloading the group,
+    since the cards positions may have changed.
+    """
+
+    cadict: dict[Type[PlaysetEntity], int] = rclv.selected_cards_to_amount[rclv.shown_group].copy()
+
+    max_selected_cards: int = sum(cadict.values())
+    idx: int = 0
+    selected_cards: int = 0
+
+    new_selected_cards: dict[Any, Any] = {}
+
+    for ret in cardorder:
+
+        ctype, amount = ret
+
+        if (ctype in cadict):
+
+            scards: int = min(cadict[ctype], amount)
+
+            new_selected_cards.update({idx + i: True for i in range(scards)})
+            cadict[ctype] -= scards
+
+            selected_cards += scards
+
+            if (selected_cards >= max_selected_cards):
+                break
+
+        idx += amount
+
+    new_selected_cards[SELECTED_CARDS_AMOUNT_KEY] = selected_cards
+
+    rclv.selection_state_selected_indices[rclv.shown_group] = new_selected_cards
 
 def renderable_card_listviewer_rerender(rclv: RenderableCardListviewer) -> None:
     """
@@ -598,6 +636,9 @@ def renderable_card_listviewer_recalculate_main_list_positions(
 
             new_cardorder: cardorder_t = rclv.cardorder_from_main_list_cards()
             Cardgroup.cardorder(group=rclv.groups[rclv.shown_group], cardorder=new_cardorder)
+
+            if (rclv.shown_group in rclv.selected_cards_to_amount):
+                _reconstruct_selected_indices(rclv, new_cardorder)
 
         else:
 
