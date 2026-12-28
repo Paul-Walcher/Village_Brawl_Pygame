@@ -27,6 +27,8 @@ from Frames.widgets.renderable_card_listviewer.states import *
 from Frames.widgets.renderable_card_listviewer import card_amount_managing_functions
 from Frames.widgets.renderable_card_listviewer.fading_info_text_palette import FadingInfoTextPalette
 
+from Frames.widgets.renderable_card_listviewer import shortcuts
+
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.renderable_card_listviewer import RenderableCardListviewer
 
@@ -222,6 +224,14 @@ def tick(rclv: RenderableCardListviewer) -> None:
                 if rclv.key_pressed(pygame.K_BACKSPACE) or rclv.key_pressed(KeyAlternatives.BACK_KEY):
                     rclv.back_pressed()
                     rclv.key_clock.start()
+
+                #shortcuts
+                for (combination, func) in shortcuts.shortcut_function_mapping.items():
+
+                    if (all([rclv.key_pressed(K) for K in combination])):
+                        func(rclv)
+                        rclv.key_clock.start()
+                        break
     """
     SUBFRAMES ACTIVE
     """
