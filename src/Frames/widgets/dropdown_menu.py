@@ -578,6 +578,13 @@ class DropdownMenu(Frame):
 
         self.raise_prerender_flag()
 
+
+    def animation_playing(self) -> bool:
+        """
+        Returns if an animation is playing.
+        """
+        return (self.state == self.SELECT_ANIMATION_PLAYING)
+
     @override
     def tick(self):
 

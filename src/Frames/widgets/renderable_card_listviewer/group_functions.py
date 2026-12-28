@@ -19,6 +19,7 @@ from templates.renderable_cardinfo import Renderable_CardInfo
 from templates.playset_entity import PlaysetEntity
 
 from Frames.widgets.renderable_card_listviewer.states import *
+from Frames.widgets.renderable_card_listviewer.fading_info_text_palette import FadingInfoTextPalette
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.renderable_card_listviewer import RenderableCardListviewer
@@ -67,7 +68,7 @@ def add_group(
 
     if len(rclv.groups) - 1 >= rclv.max_group_number:
         # create info
-        rclv.fading_info_text_frame.set_info_text(rclv.MAX_GROUP_NUMBER_REACHED_INFO_TEXT)
+        rclv.fading_info_text_frame.set_info_text(FadingInfoTextFrame.MAX_GROUP_NUMBER_REACHED_INFO_TEXT)
 
     if cardlist is None:
         cardlist = {}

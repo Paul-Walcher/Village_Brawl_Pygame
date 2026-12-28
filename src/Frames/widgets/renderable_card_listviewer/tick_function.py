@@ -25,6 +25,7 @@ from Frames.widgets.renderable_card_listviewer import keypress_functions
 
 from Frames.widgets.renderable_card_listviewer.states import *
 from Frames.widgets.renderable_card_listviewer import card_amount_managing_functions
+from Frames.widgets.renderable_card_listviewer.fading_info_text_palette import FadingInfoTextPalette
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.renderable_card_listviewer import RenderableCardListviewer
@@ -239,7 +240,7 @@ def tick(rclv: RenderableCardListviewer) -> None:
 
                 if not text or text in list(rclv.groups.keys()):
 
-                    rclv.fading_info_text_frame.set_info_text(rclv.DECKNAME_ALREADY_EXISTS_INFO_TEXT)
+                    rclv.fading_info_text_frame.set_info_text(FadingInfoTextPalette.DECKNAME_ALREADY_EXISTS_INFO_TEXT)
 
 
                     rclv.focused_text_input_subframe.reset_exit_flag()

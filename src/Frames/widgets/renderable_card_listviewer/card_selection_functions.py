@@ -5,6 +5,7 @@ from cardgroup import Cardgroup
 from templates.renderable_cardinfo import Renderable_CardInfo
 
 from Frames.widgets.renderable_card_listviewer.constants import *
+from Frames.widgets.renderable_card_listviewer.fading_info_text_palette import FadingInfoTextPalette
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.renderable_card_listviewer import RenderableCardListviewer
@@ -70,7 +71,7 @@ def card_selection_triggered(rclv: RenderableCardListviewer, select_all: bool = 
 
         if (current_amount + amount) > max_selected:
 
-            rclv.fading_info_text_frame.set_info_text(rclv.GET_MAX_SELECTED_CARDS_REACHED_INFO_TEXT(current_amount, max_selected))
+            rclv.fading_info_text_frame.set_info_text(FadingInfoTextPalette.GET_MAX_SELECTED_CARDS_REACHED_INFO_TEXT(current_amount, max_selected))
 
         else:
 

@@ -12,6 +12,10 @@ from constants import Colors, R_ID
 from Frames.frame import Frame
 from Frames.frame_enums import FrameEnums
 
+from Frames.widgets.renderable_card_listviewer.states import *
+from Frames.widgets.fading_info_text_frame import FadingInfoText, FadingInfoTextFrame, FadingInfoTextSeverity
+
+
 if TYPE_CHECKING:
     from constants import (
                             color_rgb_t,
@@ -24,6 +28,83 @@ class FadingInfoTextPalette:
     """
     The palette for the info text.
     """
+
+    # ==================================
+    # INFO TEXTS
+    # ==================================
+
+    STANDARD_INFO_TEXT_FADING_DURATION: float = 5000#ms
+
+    RENAMING_NOT_POSSIBLE_INFO_TEXT: FadingInfoText = FadingInfoText(
+                                                                        severity=FadingInfoTextSeverity.WARNING,
+                                                                        page=["Renaming for this group is disabled"],
+                                                                        fading_duration=STANDARD_INFO_TEXT_FADING_DURATION
+                                                                        )
+    DECKNAME_ALREADY_EXISTS_INFO_TEXT: FadingInfoText = FadingInfoText(
+                                                                        severity=FadingInfoTextSeverity.ERROR,
+                                                                        page=["The chosen Group name already exists"],
+                                                                        fading_duration=STANDARD_INFO_TEXT_FADING_DURATION
+                                                                        )
+    MAX_GROUP_NUMBER_REACHED_INFO_TEXT: FadingInfoText = FadingInfoText(
+                                                                        severity=FadingInfoTextSeverity.ERROR,
+                                                                        page=[
+                                                                                "Maximum number of groups reached.",
+                                                                                "Group creation failed."
+                                                                                ],
+                                                                        fading_duration=STANDARD_INFO_TEXT_FADING_DURATION
+                                                                        )
+    GROUP_UNDELETABLE_INFO_TEXT: FadingInfoText = FadingInfoText(
+                                                                        severity=FadingInfoTextSeverity.WARNING,
+                                                                        page=[
+                                                                                "This group cannot",
+                                                                                "be deleted"
+                                                                                ],
+                                                                        fading_duration=STANDARD_INFO_TEXT_FADING_DURATION
+                                                                        )
+    FULL_CARDLIST_INEDITABLE_INFO_TEXT: FadingInfoText = FadingInfoText(
+                                                                            severity=FadingInfoTextSeverity.WARNING,
+                                                                            page=[
+                                                                                    "The Full Cardlist",
+                                                                                    "cannot be edited"
+                                                                                    ],
+                                                                            fading_duration=STANDARD_INFO_TEXT_FADING_DURATION
+                                                                            )
+
+    @staticmethod
+    def GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row: int, max_row: int) -> FadingInfoText:
+        """
+        Returns the fading_info_text for displaying the current row.
+        """
+        return FadingInfoText(
+                                severity=FadingInfoTextSeverity.CUSTOM,
+                                page=[
+                                        f"{" "*15}Row {current_row}/{max_row}{" "*15}"
+                                        ],
+                                fading_duration=1000,
+                                custom_color=Colors.YELLOW
+                                )
+
+    @staticmethod
+    def GET_MAX_SELECTED_CARDS_REACHED_INFO_TEXT(currently_selected: int, max_selected: int) -> FadingInfoText:
+        """
+        Returns the fading_info_text for the max selection reached error
+        """
+        return FadingInfoText(
+                                severity=FadingInfoTextSeverity.WARNING,
+                                page=[
+                                        "Selecting this card would overstep",
+                                        "the maximum amount of cards selectable.",
+                                        f"{currently_selected}/{max_selected} currently selected."
+                                        ],
+                                fading_duration=STANDARD_INFO_TEXT_FADING_DURATION
+                                )
+
+
+    main_list_state_to_background_color_mapping: dict[id_t, color_r] = {
+        MainListState.INFO_STATE: Colors.YELLOW,
+        MainListState.SELECTION_STATE: Colors.ORANGE,
+        MainListState.EDITING_STATE: Colors.GREEN
+    }
 
     def __init__(
                     self,

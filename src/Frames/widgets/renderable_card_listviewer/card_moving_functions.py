@@ -153,7 +153,7 @@ def dump_moving_cards(rclv: RenderableCardListviewer, n_cards: int) -> None:
         #if this is the dump spot
         if id_index == rclv.selected_card_index:
 
-            if (sorted_first_n_indices[first_skip_idx] == id_index):
+            if (first_skip_idx < len(sorted_first_n_indices) and sorted_first_n_indices[first_skip_idx] == id_index):
                 first_skip_idx += 1
                 true_idx -= 1 #since it will be increased  later, it gets a sub now
             else:
