@@ -322,7 +322,7 @@ def try_add_card_from_full_cardlist_in_search(rclv: RenderableCardListviewer) ->
     group searched.
     """
 
-    if not rclv.group_editing_enabled:
+    if not rclv.group_feature_state.group_editing_enabled:
         return
 
     if rclv.selected_card_index in rclv.missing_cards_from_full_cardlist_indices:

@@ -762,6 +762,18 @@ class ExpandableDropdownMenu(DropdownMenu):
         return self.dropdown_keys[index]
 
     @override
+    def animation_playing(self) -> bool:
+        """
+        Returns if any animation is playing.
+        """
+
+        drag: ExpandableDropdownMenu = self
+        while (drag.state == self.FOCUS_DEFERRED):
+            drag = drag.deferred_dropdown_menu
+
+        return (drag.state == self.SELECT_ANIMATION_PLAYING)
+
+    @override
     def tick(self):
 
         #giving tick command to currently expanded dropdownmenu

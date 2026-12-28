@@ -41,7 +41,7 @@ def _get_hovered_card(rclv: RenderableCardListviewer) -> int:
         rclv.inner_main_list_frame.bottom
         - rclv.main_list_yscroll
     )
-    
+
     first_row = bisect_left(rclv.main_list_row_positions, visible_top)
     after_last_row = bisect_right(rclv.main_list_row_positions, visible_bottom)
 
@@ -128,6 +128,10 @@ def mouse_motion(rclv: RenderableCardListviewer, event: pygame.event.Event, data
 
     if (rclv.state == DROPDOWN_MENU_ACTIVE):
 
+        #checking if any animation is playing
+        if (rclv.dropdown_menu.animation_playing()):
+            return
+
         dp_pos: point_t = graphics.position_relative_point(anchor_point=rclv.dropdown_menu.frame_dim.topleft, make_relative_point=mpos)
         sindices = get_collided_scrollable_dropdown_indices(pos=dp_pos, scrollable_dropdown_menu=rclv.dropdown_menu)
 
@@ -208,6 +212,7 @@ def mouse_wheel(rclv: RenderableCardListviewer, event: pygame.event.Event, data:
             sindices[-1] = scroll_indices[-1] + last_n_options - 1
             rclv.dropdown_menu.move_down()
 
+        rclv.raise_prerender_flag()
 
 
 

@@ -32,6 +32,7 @@ from Frames.widgets.text_input import TextInput
 from Frames.widgets.renderable_card_listviewer.constants import *
 from Frames.widgets.renderable_card_listviewer.states import *
 from Frames.widgets.renderable_card_listviewer.sorting_functions import SortingFunctions
+from Frames.widgets.renderable_card_listviewer.fading_info_text_palette import FadingInfoTextPalette
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.renderable_card_listviewer import RenderableCardListviewer
@@ -979,7 +980,7 @@ def renderable_card_listviewer_render_individual_card(
             id_index != rclv.selected_card_index
             or rclv.state != MAIN_LIST_FOCUSED
         )
-        else (*rclv.main_list_state_to_background_color_mapping[rclv.main_list_state], rclv.palette.selected_cardshadow_alpha)
+        else (*FadingInfoTextPalette.main_list_state_to_background_color_mapping[rclv.main_list_state], rclv.palette.selected_cardshadow_alpha)
     )
 
     # Shadow surfaces are identical for cards with equal size and
@@ -1012,7 +1013,7 @@ def renderable_card_listviewer_render_individual_card(
             else:
 
                 r1, g1, b1 = rclv.palette.card_selected_in_selection_state_color
-                r2, g2, b2 = rclv.main_list_state_to_background_color_mapping[
+                r2, g2, b2 = FadingInfoTextPalette.main_list_state_to_background_color_mapping[
                     rclv.main_list_state]
 
                 select_color = (

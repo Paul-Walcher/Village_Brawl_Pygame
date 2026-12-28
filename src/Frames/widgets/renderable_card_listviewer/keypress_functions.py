@@ -11,10 +11,11 @@ from cardgroup import Cardgroup
 
 from Frames.widgets.renderable_card_listviewer.states import *
 from Frames.widgets.renderable_card_listviewer import card_amount_managing_functions
+from Frames.widgets.renderable_card_listviewer.fading_info_text_palette import FadingInfoTextPalette
 
 if TYPE_CHECKING:
-    from Frames.widgets.renderable_card_listviewer.renderable_card_listviewer import RenderableCardListviewer
     from Cardgroup import (cardlist_t, cardorder_t, group_t)
+    from Frames.widgets.renderable_card_listviewer.renderable_card_listviewer import RenderableCardListviewer
 
 #==================================
 # CARD MANAGING KEYPRESS FUNCTIONS
@@ -173,7 +174,7 @@ def up_pressed(rclv: RenderableCardListviewer):
             current_row: int = rclv.selected_card_index // rclv.palette.cards_per_line
             max_rows: int = len(rclv.main_list_cards_rects)
 
-            rclv.fading_info_text_frame.set_info_text(rclv.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
+            rclv.fading_info_text_frame.set_info_text(FadingInfoTextPalette.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
 
 
     elif rclv.state == DROPDOWN_MENU_ACTIVE:
@@ -222,7 +223,7 @@ def down_pressed(rclv: RenderableCardListviewer):
             current_row: int = rclv.selected_card_index // rclv.palette.cards_per_line
             max_rows: int = len(rclv.main_list_cards_rects)
 
-            rclv.fading_info_text_frame.set_info_text(rclv.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
+            rclv.fading_info_text_frame.set_info_text(FadingInfoTextPalette.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
 
         elif (rclv.selected_card_index + rclv.palette.cards_per_line) not in [x[1] for x in rclv.rendered_card_previews]:
 
@@ -234,7 +235,7 @@ def down_pressed(rclv: RenderableCardListviewer):
             current_row: int = rclv.selected_card_index // rclv.palette.cards_per_line
             max_rows: int = len(rclv.main_list_cards_rects)
 
-            rclv.fading_info_text_frame.set_info_text(rclv.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
+            rclv.fading_info_text_frame.set_info_text(FadingInfoTextPalette.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
 
     elif rclv.state == DROPDOWN_MENU_ACTIVE:
         rclv.dropdown_menu.move_down()
@@ -243,12 +244,12 @@ def enter_pressed(rclv: RenderableCardListviewer):
 
     # checking for deck renaming
     if rclv.state == MENU_DECKNAME_FOCUSED:
-        if Cardgroup.is_renamable(rclv.groups[rclv.shown_group]):
+        if Cardgroup.is_renamable(rclv.groups[rclv.shown_group] and rclv.group_feature_state.group_renaming_enabled):
             rclv.state = DECKNAME_SELECTED_ANIMATION
             rclv.initialize_deckname_selected_animation()
         else:
 
-            rclv.fading_info_text_frame.set_info_text(RenderableCardListviewer.RENAMING_NOT_POSSIBLE_INFO_TEXT)
+            rclv.fading_info_text_frame.set_info_text(FadingInfoTextPalette.RENAMING_NOT_POSSIBLE_INFO_TEXT)
 
     elif rclv.state == MENU_BUTTON_FOCUSED:
         rclv.state = MENU_BUTTON_SELECTED_ANIMATION

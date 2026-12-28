@@ -19,6 +19,7 @@ class FeatureState:
                     group_importing_enabled: bool =  True,
                     group_searching_enabled: bool = True,
                     group_editing_enabled: bool = True,
+                    group_renaming_enabled: bool = True,
                     card_moving_enabled: bool = True,
                     main_list_state_info_panel_shown: bool = True,
                     selection_main_list_state_enabled: bool = True,
@@ -33,6 +34,7 @@ class FeatureState:
         self.group_importing_enabled: bool = group_importing_enabled
         self.group_searching_enabled: bool = group_searching_enabled
         self.group_editing_enabled: bool = group_editing_enabled
+        self.group_renaming_enabled: bool = group_renaming_enabled
 
         #if card moving is enabled
         self.card_moving_enabled: bool = card_moving_enabled
