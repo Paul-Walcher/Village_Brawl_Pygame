@@ -810,6 +810,13 @@ def renderable_card_listviewer_recalculate_main_list_positions(
     if rclv.selected_card_index < 0 or rclv.selected_card_index >= rclv.n_cards_shown:
         rclv.selected_card_index = 0
 
+    #deleting the selection state if invalid
+    if not keep_current_state:
+
+        if (rclv.shown_group in rclv.selection_state_selected_indices):
+            rclv.selection_state_selected_indices[rclv.shown_group] = {SELECTED_CARDS_AMOUNT_KEY: 0}
+            rclv.selected_cards_to_amount[rclv.shown_group] = {}
+
 def renderable_card_listviewer_render_list_with_yscroll(rclv: RenderableCardListviewer) -> None:
     """
     Renders only visible card rows and reuses cached image, text, and

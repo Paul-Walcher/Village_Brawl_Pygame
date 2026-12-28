@@ -20,6 +20,7 @@ from Frames.cardinfo_frames import (
                                         map_cardinfo_to_info_frame
                                     )
 from Frames.widgets.renderable_card_listviewer.constants import *
+from Frames.widgets.renderable_card_listviewer.fading_info_text_palette import FadingInfoTextPalette
 
 if TYPE_CHECKING:
     from Frames.widgets.renderable_card_listviewer.renderable_card_listviewer import RenderableCardListviewer
@@ -58,7 +59,7 @@ def finalize_move_one_row_up(rclv: RenderableCardListviewer) -> None:
     current_row: int = rclv.selected_card_index // rclv.palette.cards_per_line
     max_rows: int = len(rclv.main_list_cards_rects)
 
-    rclv.fading_info_text_frame.set_info_text(rclv.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
+    rclv.fading_info_text_frame.set_info_text(FadingInfoTextPalette.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
 
     rclv.state = MAIN_LIST_FOCUSED
 
@@ -97,7 +98,7 @@ def finalize_move_one_row_down(rclv: RenderableCardListviewer) -> None:
     current_row: int = rclv.selected_card_index // rclv.palette.cards_per_line
     max_rows: int = len(rclv.main_list_cards_rects)
 
-    rclv.fading_info_text_frame.set_info_text(rclv.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
+    rclv.fading_info_text_frame.set_info_text(FadingInfoTextPalette.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
 
     rclv.state = MAIN_LIST_FOCUSED
 
@@ -130,7 +131,7 @@ def finalize_move_all_rows_up(rclv: RenderableCardListviewer) -> None:
     current_row: int = rclv.selected_card_index // rclv.palette.cards_per_line
     max_rows: int = len(rclv.main_list_cards_rects)
 
-    rclv.fading_info_text_frame.set_info_text(rclv.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
+    rclv.fading_info_text_frame.set_info_text(FadingInfoTextPalette.GET_CURRENT_ROW_SHOWN_INFO_TEXT(current_row+1, max_rows))
 
     rclv.state = MAIN_LIST_FOCUSED
 

@@ -54,7 +54,7 @@ def card_amount_managing_left_and_shift_pressed(rclv: RenderableCardListviewer) 
     """
 
     rclv.amount_managed_card_current_amount -= 10
-    rclv.amount_managed_card_current_amount = max(rclv.amount_managed_card_current_amount, 0)
+    rclv.amount_managed_card_current_amount = max(rclv.amount_managed_card_current_amount, rclv.amount_managed_card_max_amount)
 
     rclv.render_managing_card_amount_text_surface()
     rclv.raise_prerender_flag()
@@ -314,12 +314,11 @@ def long_enter_pressed(rclv: RenderableCardListviewer):
 
             rclv.card_selection_triggered(select_all=True)
 
+
 def back_pressed(rclv: RenderableCardListviewer):
 
     if rclv.state == DROPDOWN_MENU_ACTIVE:
         rclv.state = NOTHING_FOCUSED
-    elif rclv.state == MANAGING_CARD_AMOUNT:
-        card_amount_managing_back_pressed(rclv)
 
 def escape_pressed(rclv: RenderableCardListviewer):
 
@@ -332,9 +331,6 @@ def escape_pressed(rclv: RenderableCardListviewer):
             rclv.searching_active = False
         else:
             rclv.raise_exit_flag()
-    elif rclv.state == MANAGING_CARD_AMOUNT:
-        card_amount_managing_escape_pressed(rclv)
-        return
     else:
 
         rclv.state = NOTHING_FOCUSED

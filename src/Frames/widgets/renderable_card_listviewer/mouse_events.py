@@ -12,6 +12,7 @@ from constants import (Mouse)
 
 from Frames.widgets.renderable_card_listviewer.states import *
 from Frames.widgets.renderable_card_listviewer import keypress_functions
+from Frames.widgets.renderable_card_listviewer import card_amount_managing_functions
 from Frames.widgets.popup import Popup
 
 if TYPE_CHECKING:
@@ -214,6 +215,21 @@ def mouse_wheel(rclv: RenderableCardListviewer, event: pygame.event.Event, data:
 
         rclv.raise_prerender_flag()
 
+    elif (rclv.state == MANAGING_CARD_AMOUNT):
+
+        if (y_scroll > 0):
+
+            rclv.amount_managed_card_current_amount += 1
+            rclv.amount_managed_card_current_amount = min(rclv.amount_managed_card_current_amount, rclv.amount_managed_card_max_amount)
+
+        else:
+
+            rclv.amount_managed_card_current_amount -= 1
+            rclv.amount_managed_card_current_amount = max(rclv.amount_managed_card_current_amount, 0)
+
+        rclv.render_managing_card_amount_text_surface()
+        rclv.raise_prerender_flag()
+
 
 
 
@@ -232,6 +248,10 @@ def mouse_button_down(rclv: RenderableCardListviewer, event: pygame.event.Event,
         if (rclv.state == DROPDOWN_MENU_ACTIVE):
             rclv.dropdown_menu.select()
 
+        elif (rclv.state == MANAGING_CARD_AMOUNT):
+
+            card_amount_managing_functions.finalize_managing_card_amount(rclv, change_card_amount=True)
+
         else:
 
             if rclv.state == MAIN_LIST_FOCUSED and rclv.n_cards_shown > 0:
@@ -244,9 +264,15 @@ def mouse_button_down(rclv: RenderableCardListviewer, event: pygame.event.Event,
             rclv.enter_clock.start()
             rclv.key_clock.start()
 
+
     elif (event.button == Mouse.RIGHT_BUTTON):
 
-        keypress_functions.back_pressed(rclv)
+        if (rclv.state == MANAGING_CARD_AMOUNT):
+
+            card_amount_managing_functions.finalize_managing_card_amount(rclv, change_card_amount=False)
+
+        else:
+            keypress_functions.back_pressed(rclv)
 
     elif (event.button == Mouse.WHEEL):
 

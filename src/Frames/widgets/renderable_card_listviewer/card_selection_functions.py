@@ -123,7 +123,7 @@ def card_selection_triggered(rclv: RenderableCardListviewer, select_all: bool = 
             rclv.card_selection_during_searching[cardclass] -= amount
 
         else:
-            
+
             if (cardclass not in cadict):
                 cadict[cardclass] = 0
 

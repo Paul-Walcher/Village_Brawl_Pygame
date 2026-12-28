@@ -142,14 +142,11 @@ def tick(rclv: RenderableCardListviewer) -> None:
 
                     rclv.key_clock.start()
 
-                if  rclv.key_pressed(pygame.K_ESCAPE) or rclv.key_pressed(KeyAlternatives.BACK_KEY)\
-                    or rclv.key_pressed(pygame.K_RETURN) or rclv.key_pressed(KeyAlternatives.ENTER_ALTERNATIVE):
+                elif rclv.key_pressed(pygame.K_ESCAPE) or rclv.key_pressed(KeyAlternatives.BACK_KEY):
+                    rclv.finalize_managing_card_amount(change_card_amount=False)
 
-                    keypress_functions.card_amount_managing_escape_pressed(rclv)
-
-                    rclv.key_clock.start()
-
-
+                elif rclv.key_pressed(pygame.K_RETURN) or rclv.key_pressed(KeyAlternatives.ENTER_ALTERNATIVE):
+                    rclv.finalize_managing_card_amount(change_card_amount=True)
 
         else:
 

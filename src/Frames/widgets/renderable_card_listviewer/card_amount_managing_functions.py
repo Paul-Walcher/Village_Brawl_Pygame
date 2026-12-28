@@ -163,7 +163,7 @@ def initialize_managing_card_amount(rclv: RenderableCardListviewer) -> None:
     ple, amount = rclv.get_selected_card_with_amount()
 
     rclv.amount_managed_card = ple
-    rclv.amount_managed_card_current_amount = amount
+    rclv.amount_managed_card_current_amount = Cardgroup.cardlist(rclv.groups[rclv.shown_group])[ple]
 
     #getting the max. amount
     full_cardgroup: group_t = rclv.groups[FULL_CARDLIST_NAME]
